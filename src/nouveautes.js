@@ -1,0 +1,19 @@
+/* Bouton « MAJ » : ce qui a été ajouté à l'application, du plus récent au plus ancien. Une mise à jour = une ligne à ajouter en haut. */
+import { h, icon } from './state.js';
+import { fmtDay, toMs } from './lib/dates.js';
+import { dialog } from './editor.js';
+
+export const NEWS = [
+  ['2026-12-26', [
+    ['Bouton MAJ', "Les nouveautés de l'application, réunies dans cette fenêtre."],
+    ['Créneaux en un clic', 'Enregistrez un horaire habituel dans le volet de gauche, puis cliquez sur les jours où le poser. Un second clic le retire.'],
+    ["Total d'heures", "Les heures de la semaine et du mois s'affichent dans le volet. Chaque agenda peut être compté ou non."],
+    ['Paie estimée', 'Indiquez votre tarif horaire dans les réglages pour voir une estimation du mois.'],
+    ['24 couleurs', "Plus de choix pour distinguer vos agendas."],
+    ['Nouveau logo', "« Le jour entouré », sur le Bureau et dans la barre des tâches."]]],
+  ['2026-12-25', [["Création de l'application", 'Agenda hors ligne, sans compte : vos rendez-vous restent sur cet ordinateur.']]],
+];
+
+export const openNews = () => dialog('settings news', 'Mises à jour', close => [
+  h('div', { class: 'sh' }, h('h2', {}, 'Mises à jour'), h('button', { type: 'button', class: 'ib', 'aria-label': 'Fermer', autofocus: true, onclick: () => close() }, icon('close'))),
+  h('div', { class: 'ed-body' }, NEWS.map(([day, list]) => h('section', {}, h('h3', {}, fmtDay(toMs(day))), h('ul', {}, list.map(([name, text]) => h('li', {}, h('b', {}, name), h('p', {}, text)))))))]);

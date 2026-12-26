@@ -80,9 +80,13 @@ let n = data().items.length; await imp(ics); t('import sans doublon', data().ite
 fs.writeFileSync(path.join(dir, 'Matchs.ics'), 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:m1@x\r\nDTSTART:20270110T150000\r\nDTEND:20270110T170000\r\nSUMMARY:Match\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n'); await imp(path.join(dir, 'Matchs.ics')); t('import', item('Match') && data().calendars.some(x => x.name === 'Matchs'));
 fs.writeFileSync(path.join(dir, 'faux.ics'), 'bonjour'); await imp(path.join(dir, 'faux.ics')); t('mauvais fichier', (await page.textContent('#toast')).includes("n'est ni un agenda"));
 await imp(bak); await press('Remplacer').click(); await wait(200); t('restaurer', !item('Match'));
+// Nouveautés
+await page.click('#news'); await wait(300); t('MAJ : liste', (await page.locator('dialog.news li').count()) > 5 && (await page.textContent('dialog.news')).includes('Créneaux en un clic')); await page.screenshot({ path: shots + '/maj.png' });
+await page.keyboard.press('Escape'); await wait(100); t('MAJ : fermée', !await page.locator('dialog.news').count());
 // Petites tailles
 await page.click('#settings'); await page.selectOption('[aria-label="theme"]', '"light"'); await page.click('[aria-label="Fermer"]');
 for (const [w, k] of [[1024, 720], [768, 900], [400, 800]]) { await size(app, w, k); await wait(350); await page.screenshot({ path: `${shots}/l${w}.png` }); t('déborde ' + w, await page.evaluate(() => [...document.querySelectorAll('header *, #page')].every(e => e.closest('[hidden]') || e.getBoundingClientRect().right <= innerWidth + 1))); }
+await page.click('#news'); await wait(300); await page.screenshot({ path: shots + '/maj400.png' }); t('MAJ : petite fenêtre', await page.locator('dialog.news').evaluate(d => { const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })); await page.click('dialog.news [aria-label="Fermer"]');
 await page.click('#toggle'); await wait(200); await page.screenshot({ path: shots + '/volet.png' }); t('volet mobile', await page.isVisible('#cals')); await page.mouse.click(380, 700); await wait(150); t('volet fermé', !await page.isVisible('#cals')); await size(app, 1440, 900); await wait(200);
 t('erreurs page', !errors.length, errors.join('\n'));
 

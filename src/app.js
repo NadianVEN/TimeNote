@@ -7,6 +7,7 @@ import { toIcs, fromIcs } from './lib/ics.js';
 import { renderTime, renderMonth, renderList, renderSearch, weekDays, startDrag, check, overdue, goDay } from './views.js';
 import { openEditor, blank, addItem, ensureReminder, dialog, confirmBox } from './editor.js';
 import { renderShifts, stopStamp } from './shifts.js';
+import { openNews } from './nouveautes.js';
 
 const $ = id => document.getElementById(id);
 const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
@@ -157,6 +158,7 @@ async function settings() {
   });
 }
 $('settings').onclick = settings;
+$('news').onclick = openNews;
 
 /* ---------- Clavier, horloge, liens avec Windows ---------- */
 addEventListener('keydown', e => {
