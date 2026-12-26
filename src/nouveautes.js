@@ -5,6 +5,7 @@ import { dialog } from './editor.js';
 
 export const NEWS = [
   ['2026-12-26', [
+    ['Huit thèmes', 'Clair, sombre, noir, océan, forêt, violet, rose et sable, à choisir dans les réglages. « Comme Windows » reste possible.'],
     ['Bouton MAJ', "Les nouveautés de l'application, réunies dans cette fenêtre."],
     ['Créneaux en un clic', 'Enregistrez un horaire habituel dans le volet de gauche, puis cliquez sur les jours où le poser. Un second clic le retire.'],
     ["Total d'heures", "Les heures de la semaine et du mois s'affichent dans le volet. Chaque agenda peut être compté ou non."],

@@ -9,7 +9,7 @@ Un agenda pour Windows, en français, qui fonctionne sans internet et sans compt
 ## Ce qu'il fait
 
 - **Ajout rapide** : écrire « dentiste mardi 15h rappel 1h avant » suffit à créer le rendez-vous.
-- **Quatre vues** : jour, semaine, mois et liste, en thème clair ou sombre.
+- **Quatre vues** : jour, semaine, mois et liste, avec huit thèmes au choix (clair, sombre, noir, océan, forêt, violet, rose, sable) ou celui de Windows.
 - **Agendas séparés** (Perso, Travail, Famille, Santé…), avec 24 couleurs au choix.
 - **Créneaux** : les horaires habituels (« Boulot, 9 h à 14 h ») sont enregistrés une fois, puis posés sur un jour d'un clic.
 - **Heures** : total de la semaine et du mois pour les agendas choisis, avec une paie estimée si un tarif horaire est indiqué dans les réglages.

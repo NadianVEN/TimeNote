@@ -1,7 +1,7 @@
 import { S, h, icon, api, toast, commit, undo, redo, setSetting, visible, save } from './state.js';
 import { DAY, HOUR, MIN, MOIS, JOURS, nowMs, startOfDay, startOfWeek, startOfMonth, addMonths, ymd, toDay, toMs, fmtTime, fmtDay, fmtDuration, weekNumber, weekday, cap } from './lib/dates.js';
 import { expand, uid, span, describeRule, describeReminder, occurrences } from './lib/recur.js';
-import { COLORS, clean } from './lib/model.js';
+import { COLORS, THEMES, clean } from './lib/model.js';
 import { parse } from './lib/parse.js';
 import { toIcs, fromIcs } from './lib/ics.js';
 import { renderTime, renderMonth, renderList, renderSearch, weekDays, startDrag, check, overdue, goDay } from './views.js';
@@ -25,6 +25,7 @@ function heading() {
   return [m1 === m2 ? cap(MOIS[m1]) + ' ' + y1 : `${cap(MOIS[m1])}${y1 !== y2 ? ' ' + y1 : ''} – ${MOIS[m2]} ${y2}`, 'semaine ' + weekNumber(d[0])];
 }
 S.render = () => {
+  document.documentElement.dataset.theme = S.data.settings.theme;
   renderShifts();
   const [t, s] = heading(); $('title').textContent = t; $('sub').textContent = s; document.title = 'Mon agenda';
   for (const b of $('views').children) b.setAttribute('aria-pressed', String(!S.ui.query && b.dataset.v === S.ui.view));
@@ -139,12 +140,14 @@ async function importFile() {
 async function settings() {
   const auto = S.canAutostart && await api.autostart();
   dialog('settings', 'Réglages', close => {
-    const s = () => S.data.settings, sel = (k, opts) => { const e = h('select', { 'aria-label': k, onchange() { const v = JSON.parse(e.value); setSetting({ [k]: v }); if (k === 'theme') api.theme(v); } }, opts.map(([v, t]) => h('option', { value: JSON.stringify(v), selected: s()[k] === v }, t))); return e; };
+    const s = () => S.data.settings, sel = (k, opts) => { const e = h('select', { 'aria-label': k, onchange() { const v = JSON.parse(e.value); setSetting({ [k]: v }); } }, opts.map(([v, t]) => h('option', { value: JSON.stringify(v), selected: s()[k] === v }, t))); return e; };
     const tick = (label, on, fn) => { const i = h('input', { type: 'checkbox', checked: on, onchange: () => fn(i.checked) }); return h('label', { class: 'tick' }, i, label); }, line = (t, ...c) => h('div', { class: 'line' }, h('span', {}, t), h('div', {}, ...c));
     const rate = h('input', { type: 'number', min: 0, max: 9999, step: '0.01', class: 'rate', 'aria-label': 'Tarif horaire', placeholder: 'Aucun', value: s().rate || '', onchange() { const v = Math.round(parseFloat(rate.value) * 100) / 100; setSetting({ rate: v > 0 && v < 10000 ? v : 0 }); rate.value = s().rate || ''; } });
+    const themes = h('div', { class: 'themes', role: 'radiogroup', 'aria-label': 'Thème' }), mark = () => { for (const b of themes.children) b.setAttribute('aria-checked', String(b.dataset.k === s().theme)); };
+    themes.append(...[['auto', 'Comme Windows', 'light', 'dark'], ...Object.entries(THEMES).map(([k, [name]]) => [k, name, k, k])].map(([k, name, a, b]) => h('button', { type: 'button', role: 'radio', 'data-k': k, onclick() { setSetting({ theme: k }); api.theme(k); mark(); } }, h('div', { class: 'demo' }, h('span', { 'data-theme': a }, h('i', {})), h('span', { 'data-theme': b }, h('i', {}))), name))); mark();
     const kb = (k, t) => h('li', {}, h('kbd', {}, k), t);
     return [h('div', { class: 'sh' }, h('h2', {}, 'Réglages'), h('button', { type: 'button', class: 'ib', 'aria-label': 'Fermer', autofocus: true, onclick: () => close() }, icon('close'))), h('div', { class: 'ed-body' },
-      line('Apparence', sel('theme', [['auto', 'Comme Windows'], ['light', 'Claire'], ['dark', 'Sombre']])),
+      h('h3', {}, 'Thème'), themes,
       line('Rappel par défaut', sel('reminder', [[null, 'Aucun'], [0, "À l'heure pile"], [5, '5 min avant'], [10, '10 min avant'], [15, '15 min avant'], [30, '30 min avant'], [60, '1 h avant'], [1440, '1 jour avant']])),
       line("Durée d'un événement", sel('duration', [[30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1 h 30'], [120, '2 h']])),
       line('Tarif horaire, pour estimer la paie', rate, ' € de l\'heure'),

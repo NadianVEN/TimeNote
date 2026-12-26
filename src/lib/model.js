@@ -7,6 +7,11 @@ export const COLORS = {
   ciel: '#5aa9f0', 'vert pomme': '#8cc152', orange: '#f08a35', jaune: '#f2c230', lavande: '#b39af0', menthe: '#4fd0bd', 'rose bonbon': '#f48fbf', 'gris clair': '#a9b3c4',
   marine: '#1f357f', sapin: '#1d4d2f', bordeaux: '#7d1f35', chocolat: '#5f3b20', prune: '#5a2468', 'pétrole': '#12505f', fuchsia: '#a8128f', anthracite: '#363d4b'
 };
+// Thèmes, les mêmes que Panel : [nom, base sombre, papier, fenêtre de rappel]. Toutes les couleurs sont dans style.css, sous le même nom.
+export const THEMES = {
+  light: ['Clair', false, '#ffffff', '#ffffff'], dark: ['Sombre', true, '#151922', '#1c212c'], noir: ['Noir', true, '#0a0a0a', '#121212'], ocean: ['Océan', true, '#0b2733', '#0f2f3d'],
+  foret: ['Forêt', true, '#132419', '#182b20'], violet: ['Violet', true, '#201731', '#271c3a'], rose: ['Rose', false, '#ffffff', '#ffffff'], sable: ['Sable', false, '#fffaf1', '#fffaf1']
+};
 export const DEFAULT = () => ({
   version: 1,
   items: [],
@@ -65,7 +70,7 @@ export function clean(raw) {
   return {
     version: 1, items, calendars, templates,
     settings: {
-      theme: ['auto', 'light', 'dark'].includes(s.theme) ? s.theme : 'auto',
+      theme: Object.hasOwn(THEMES, s.theme) ? s.theme : 'auto',
       reminder: s.reminder === null ? null : int(s.reminder, 0, 525600, 10), duration: int(s.duration, 15, 480, 60),
       holidays: s.holidays !== false, view: ['day', 'week', 'month', 'list'].includes(s.view) ? s.view : 'week',
       tasks: s.tasks !== false, side: s.side !== false, sound: s.sound !== false, askedAutostart: !!s.askedAutostart, rate: Number.isFinite(s.rate) && s.rate > 0 && s.rate < 10000 ? Math.round(s.rate * 100) / 100 : 0

@@ -1,6 +1,7 @@
 // Parcours complet dans la vraie application : node test/interface.mjs <dossier temporaire> [exe]
 import fs from 'node:fs'; import path from 'node:path';
 import { launch, size } from './aide.mjs';
+import { THEMES } from '../src/lib/model.js';
 import { nowMs, startOfDay, startOfWeek, DAY, HOUR, MIN, toStr, toDay, fmtTime } from '../src/lib/dates.js';
 const tmp = process.argv[2], exe = process.argv[3], dir = path.join(tmp, 'essai-' + Date.now()), shots = path.join(tmp, 'shots'); fs.mkdirSync(shots, { recursive: true });
 let ok = 0, ko = 0; const t = (n, c, x = '') => { c ? ok++ : ko++; if (!c) console.log('ÉCHEC', n, x); };
@@ -69,7 +70,16 @@ await page.click('#today'); await page.click('#next'); await page.click('#next')
 await page.click('#addcal'); await page.keyboard.type('Sport'); t('24 couleurs', await page.locator('.swatches button').count() === 24); await page.click('.swatches [aria-label="jaune"]'); await page.focus('dialog input'); await page.screenshot({ path: shots + '/agenda.png' }); await page.keyboard.press('Enter'); await wait(150); t('créer agenda', data().calendars.some(x => x.name === 'Sport' && x.color === 'jaune'));
 await page.hover('#cals li:has-text("Travail")'); await page.click('[aria-label="Modifier l\'agenda Travail"]'); await press('Supprimer').click(); await wait(100); t('confirmation', (await page.textContent('dialog')).includes('2 éléments')); await press('Supprimer').click(); await wait(150); t('supprimer agenda', !item(A)); await page.click('#toast button'); await wait(150); t('suppression annulée', items(A).length === 2);
 // Réglages, thème sombre
-await page.click('#settings'); await wait(150); await page.screenshot({ path: shots + '/reglages.png' }); await page.selectOption('[aria-label="theme"]', '"dark"'); await wait(250); await page.click('[aria-label="Fermer"]'); await wait(250); await page.screenshot({ path: shots + '/sombre.png' }); t('sombre', data().settings.theme === 'dark' && await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches));
+await page.click('#settings'); await wait(150); await page.screenshot({ path: shots + '/reglages.png' }); await page.click('.themes [data-k="dark"]'); await wait(250); await page.click('[aria-label="Fermer"]'); await wait(250); await page.screenshot({ path: shots + '/sombre.png' }); t('sombre', data().settings.theme === 'dark' && await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches));
+// Tous les thèmes : enregistrés, appliqués, coche au bon endroit, fond de fenêtre identique au papier
+await page.click('#settings'); await wait(100); t('8 thèmes + Windows', await page.locator('.themes button').count() === 9);
+for (const [k, [name, dark, paper]] of Object.entries(THEMES)) {
+  await page.click(`.themes [data-k="${k}"]`); await wait(200);
+  const v = await page.evaluate(() => ({ on: [...document.querySelectorAll('.themes [aria-checked=true]')].map(b => b.dataset.k).join(), dark: matchMedia('(prefers-color-scheme: dark)').matches, bg: getComputedStyle(document.getElementById('page')).backgroundColor }));
+  const hex = '#' + v.bg.match(/\d+/g).slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join(''), w = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() !== 'Rappel').getBackgroundColor().toLowerCase());
+  t('thème ' + name, data().settings.theme === k && v.on === k && v.dark === dark && hex === paper && w === paper, JSON.stringify({ ...v, hex, w }));
+}
+await page.click('.themes [data-k="auto"]'); await wait(200); t('thème Windows', data().settings.theme === 'auto' && await app.evaluate(({ nativeTheme }) => nativeTheme.themeSource) === 'system'); await page.click('.themes [data-k="dark"]'); await page.click('[aria-label="Fermer"]');
 // Export puis import
 const ics = path.join(dir, 'sortie.ics'), bak = path.join(dir, 'sauvegarde.json');
 await app.evaluate(({ dialog }, [ics, bak]) => { dialog.showSaveDialog = async (_w, o) => ({ filePath: o.defaultPath.endsWith('.ics') ? ics : bak }); dialog.showOpenDialog = async () => ({ filePaths: [globalThis.__f] }); }, [ics, bak]);
@@ -84,7 +94,7 @@ await imp(bak); await press('Remplacer').click(); await wait(200); t('restaurer'
 await page.click('#news'); await wait(300); t('MAJ : liste', (await page.locator('dialog.news li').count()) > 5 && (await page.textContent('dialog.news')).includes('Créneaux en un clic')); await page.screenshot({ path: shots + '/maj.png' });
 await page.keyboard.press('Escape'); await wait(100); t('MAJ : fermée', !await page.locator('dialog.news').count());
 // Petites tailles
-await page.click('#settings'); await page.selectOption('[aria-label="theme"]', '"light"'); await page.click('[aria-label="Fermer"]');
+await page.click('#settings'); await page.click('.themes [data-k="light"]'); await page.click('[aria-label="Fermer"]');
 for (const [w, k] of [[1024, 720], [768, 900], [400, 800]]) { await size(app, w, k); await wait(350); await page.screenshot({ path: `${shots}/l${w}.png` }); t('déborde ' + w, await page.evaluate(() => [...document.querySelectorAll('header *, #page')].every(e => e.closest('[hidden]') || e.getBoundingClientRect().right <= innerWidth + 1))); }
 await page.click('#news'); await wait(300); await page.screenshot({ path: shots + '/maj400.png' }); t('MAJ : petite fenêtre', await page.locator('dialog.news').evaluate(d => { const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })); await page.click('dialog.news [aria-label="Fermer"]');
 await page.click('#toggle'); await wait(200); await page.screenshot({ path: shots + '/volet.png' }); t('volet mobile', await page.isVisible('#cals')); await page.mouse.click(380, 700); await wait(150); t('volet fermé', !await page.isVisible('#cals')); await size(app, 1440, 900); await wait(200);

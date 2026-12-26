@@ -25,6 +25,6 @@ function ring() {
   for (const [i, f] of [659, 880].entries()) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; o.connect(g).connect(c.destination); g.gain.setValueAtTime(0, t + i * 0.22); g.gain.linearRampToValueAtTime(0.22, t + i * 0.22 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.22 + 0.9); o.start(t + i * 0.22); o.stop(t + i * 0.22 + 1); }
   setTimeout(() => c.close(), 2000);
 }
-api.on('reminders', d => { list = d.list; draw(); if (d.ring) ring(); });
+api.on('reminders', d => { document.documentElement.dataset.theme = d.theme; list = d.list; draw(); if (d.ring) ring(); });
 setInterval(draw, 30000);
 await document.fonts.ready; api.ready();

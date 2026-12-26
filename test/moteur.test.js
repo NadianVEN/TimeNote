@@ -4,7 +4,7 @@ import { toMs, toDay, toStr, holiday, weekNumber, DAY, HOUR, MIN } from '../src/
 import { occurrences, expand, editOccurrence, removeOccurrence, toggleDone, dueReminders, describeRule, setSpan } from '../src/lib/recur.js';
 import { parse } from '../src/lib/parse.js';
 import { toIcs, fromIcs } from '../src/lib/ics.js';
-import { clean, DEFAULT } from '../src/lib/model.js';
+import { clean, DEFAULT, THEMES } from '../src/lib/model.js';
 import { shiftSpan, worked, fmtHours } from '../src/lib/shifts.js';
 
 const cals = DEFAULT().calendars;
@@ -115,4 +115,9 @@ test('heures : agendas comptés, chevauchement, nuit coupée, répétition', () 
   const items = [ev('2026-12-28T09:00', '2026-12-28T14:00'), ev('2026-12-28T10:00', '2026-12-28T11:00'), ev('2026-12-28T13:00', '2026-12-28T14:30'), ev('2026-12-29T09:00', '2026-12-29T18:00', { cal: 'perso' }), ev('2027-01-03T22:00', '2027-01-04T06:00'), ev('2026-12-30', '2026-12-30', { allDay: true }), ev('2026-12-22T09:00', '2026-12-22T10:00', { rrule: { freq: 'week', interval: 1, days: [1] } })];
   assert.equal(worked(items, cals, a, b), 330 + 120 + 60);
   assert.equal(fmtHours(1440), '24 h'); assert.equal(fmtHours(330), '5 h 30'); assert.equal(fmtHours(0), '0 h');
+});
+test('thèmes : anciens et nouveaux gardés, valeur inconnue remplacée', () => {
+  const keep = theme => clean({ ...DEFAULT(), settings: { theme } }).settings.theme;
+  for (const k of ['auto', ...Object.keys(THEMES)]) assert.equal(keep(k), k);
+  for (const k of ['toString', 'bleu', null, 3]) assert.equal(keep(k), 'auto');
 });
