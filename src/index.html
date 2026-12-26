@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon agenda</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="side" aria-label="Calendriers et tâches">
+  <div id="mini"></div>
+  <section><div class="sh"><h2>Agendas</h2><button type="button" class="ib" id="addcal" aria-label="Créer un agenda" title="Créer un agenda"></button></div><ul id="cals"></ul></section>
+  <section class="todo"><div class="sh"><h2>À faire, sans date</h2></div>
+    <form id="noteform"><input id="note" type="text" maxlength="500" placeholder="Noter une idée, une course…" aria-label="Ajouter une tâche sans date"></form>
+    <div id="todos"></div></section>
+</aside>
+<div id="shade"></div>
+<div id="page">
+  <header>
+    <div class="bar1">
+      <button type="button" class="ib" id="toggle" aria-label="Afficher ou masquer le volet" title="Volet"></button>
+      <form id="quick" role="search" aria-label="Ajout rapide">
+        <span id="quickicon"></span>
+        <input id="q" type="text" maxlength="500" autocomplete="off" spellcheck="false" aria-label="Ajouter en écrivant une phrase" placeholder="Écrivez : dentiste mardi 15h rappel 1h avant">
+        <div id="hintbox" hidden></div>
+      </form>
+      <label id="searchbox"><span id="searchicon"></span><input id="search" type="search" maxlength="100" placeholder="Rechercher" aria-label="Rechercher dans l'agenda"></label>
+      <button type="button" class="ib" id="settings" aria-label="Réglages" title="Réglages"></button>
+    </div>
+    <div class="bar2">
+      <h1 id="title"></h1><span id="sub"></span><span class="grow"></span>
+      <div class="nav"><button type="button" class="ib" id="prev" aria-label="Période précédente"></button><button type="button" class="btn" id="today">Aujourd'hui</button><button type="button" class="ib" id="next" aria-label="Période suivante"></button></div>
+      <div class="seg" id="views" role="group" aria-label="Affichage"><button type="button" data-v="day">Jour</button><button type="button" data-v="week">Semaine</button><button type="button" data-v="month">Mois</button><button type="button" data-v="list">Liste</button></div>
+    </div>
+  </header>
+  <div id="notice" hidden></div>
+  <main id="main"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

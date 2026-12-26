@@ -1,0 +1,19 @@
+{
+  "name": "mon-agenda",
+  "productName": "Mon agenda",
+  "version": "1.0.0",
+  "description": "Agenda personnel hors ligne",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.0",
+    "electron": "^45.8.2",
+    "playwright-core": "^1.66.1"
+  }
+}

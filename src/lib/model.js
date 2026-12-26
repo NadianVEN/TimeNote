@@ -1,0 +1,71 @@
+import { uid } from './recur.js';
+import { toMs } from './dates.js';
+
+// Trois rangées de huit : franches, claires, foncées. Une colonne = une famille de teinte.
+export const COLORS = {
+  bleu: '#2f5bd8', vert: '#1a7f53', corail: '#c93f30', ocre: '#93660a', violet: '#7b4bc4', turquoise: '#0a7a89', rose: '#c2417f', gris: '#5f6b80',
+  ciel: '#5aa9f0', 'vert pomme': '#8cc152', orange: '#f08a35', jaune: '#f2c230', lavande: '#b39af0', menthe: '#4fd0bd', 'rose bonbon': '#f48fbf', 'gris clair': '#a9b3c4',
+  marine: '#1f357f', sapin: '#1d4d2f', bordeaux: '#7d1f35', chocolat: '#5f3b20', prune: '#5a2468', 'pétrole': '#12505f', fuchsia: '#a8128f', anthracite: '#363d4b'
+};
+export const DEFAULT = () => ({
+  version: 1,
+  items: [],
+  calendars: [
+    { id: 'perso', name: 'Perso', color: 'bleu', hidden: false },
+    { id: 'travail', name: 'Travail', color: 'ocre', hidden: false },
+    { id: 'famille', name: 'Famille', color: 'vert', hidden: false },
+    { id: 'sante', name: 'Santé', color: 'corail', hidden: false }
+  ],
+  settings: { theme: 'auto', reminder: 10, duration: 60, holidays: true, view: 'week', tasks: true, side: true, sound: true, askedAutostart: false }
+});
+
+const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+const D = /^\d{4}-\d{2}-\d{2}$/, DT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const okDate = (v, re) => typeof v === 'string' && re.test(v) && Number.isFinite(toMs(v));
+const dates = a => Array.isArray(a) ? [...new Set(a.filter(x => okDate(x, D)))] : [];
+const int = (v, lo, hi, def) => Number.isInteger(v) && v >= lo && v <= hi ? v : def;
+
+function cleanRule(r) {
+  if (!r || !['day', 'week', 'month', 'year'].includes(r.freq)) return null;
+  const o = { freq: r.freq, interval: int(r.interval, 1, 999, 1) };
+  if (r.freq === 'week' && Array.isArray(r.days)) { const d = [...new Set(r.days.filter(x => int(x, 0, 6, -1) >= 0))].sort(); if (d.length) o.days = d; }
+  if (r.freq === 'month' && r.mode === 'pos') o.mode = 'pos';
+  if (r.freq === 'month' && int(r.dom, 1, 31, 0)) o.dom = r.dom;
+  if (okDate(r.until, D)) o.until = r.until;
+  return o;
+}
+export function cleanItem(i, cals) {
+  if (!i || typeof i !== 'object') return null;
+  const type = i.type === 'task' ? 'task' : 'event', allDay = !!i.allDay, re = allDay ? D : DT;
+  let start = okDate(i.start, re) ? i.start : null, end = okDate(i.end, re) ? i.end : start;
+  if (!start) { if (type === 'event') return null; end = null; }
+  if (start && end < start) end = start;
+  const o = {
+    id: str(i.id, 80) || uid(), type, title: str(i.title, 500) || 'Sans titre', start, end, allDay: start ? allDay : true,
+    cal: cals.some(c => c.id === i.cal) ? i.cal : cals[0].id, place: str(i.place, 500), notes: str(i.notes, 20000),
+    reminders: Array.isArray(i.reminders) ? [...new Set(i.reminders.filter(x => int(x, 0, 525600, -1) >= 0))].slice(0, 6).sort((a, b) => a - b) : [],
+    rrule: start ? cleanRule(i.rrule) : null, exdates: dates(i.exdates), doneDates: dates(i.doneDates), done: !!i.done
+  };
+  if (i.uid) o.uid = str(i.uid, 500);
+  return o;
+}
+// Remet n'importe quelle entrée (fichier abîmé, sauvegarde, import) dans une forme sûre.
+export function clean(raw) {
+  const def = DEFAULT();
+  if (!raw || typeof raw !== 'object') return def;
+  let calendars = (Array.isArray(raw.calendars) ? raw.calendars : []).filter(c => c && typeof c.id === 'string' && c.id)
+    .map(c => ({ id: str(c.id, 80), name: str(c.name, 60) || 'Agenda', color: COLORS[c.color] ? c.color : 'bleu', hidden: !!c.hidden }));
+  if (!calendars.length) calendars = def.calendars;
+  const s = raw.settings || {};
+  const seen = new Set();
+  const items = (Array.isArray(raw.items) ? raw.items : []).map(i => cleanItem(i, calendars)).filter(i => i && !seen.has(i.id) && seen.add(i.id));
+  return {
+    version: 1, items, calendars,
+    settings: {
+      theme: ['auto', 'light', 'dark'].includes(s.theme) ? s.theme : 'auto',
+      reminder: s.reminder === null ? null : int(s.reminder, 0, 525600, 10), duration: int(s.duration, 15, 480, 60),
+      holidays: s.holidays !== false, view: ['day', 'week', 'month', 'list'].includes(s.view) ? s.view : 'week',
+      tasks: s.tasks !== false, side: s.side !== false, sound: s.sound !== false, askedAutostart: !!s.askedAutostart
+    }
+  };
+}

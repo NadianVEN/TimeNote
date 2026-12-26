@@ -1,0 +1,152 @@
+import { app, BrowserWindow, Tray, Menu, ipcMain, dialog, screen, nativeTheme, powerMonitor, shell, session } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { clean } from './src/lib/model.js';
+import { nowMs, toMs, toDay, DAY, HOUR, MIN } from './src/lib/dates.js';
+import { dueReminders, occurrences, toggleDone } from './src/lib/recur.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), SRC = pathToFileURL(path.join(HERE, 'src') + path.sep).href;
+// Les données vivent à côté du programme, jamais dedans : le mettre à jour n'y touche pas.
+const DATA = process.env.AGENDA_DATA || (app.isPackaged ? path.join(path.dirname(process.execPath), '..', 'Données') : path.join(HERE, '.donnees'));
+const FILE = path.join(DATA, 'agenda.json'), REM = path.join(DATA, 'rappels.json'), BAK = path.join(DATA, 'Sauvegardes');
+fs.mkdirSync(BAK, { recursive: true });
+app.setPath('userData', path.join(DATA, 'interne'));
+app.commandLine.appendSwitch('lang', 'fr');
+if (!app.requestSingleInstanceLock()) app.exit();
+
+/* ---------- Fichier ---------- */
+const wait = new Int32Array(new SharedArrayBuffer(4));
+function write(file, text) { // écrit à côté puis remplace : une coupure de courant ne peut pas abîmer l'agenda
+  const tmp = file + '.tmp', fd = fs.openSync(tmp, 'w');
+  try { fs.writeSync(fd, text); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+  for (let i = 0; ; i++) { try { fs.renameSync(tmp, file); return; } catch (e) { if (i > 8) throw e; Atomics.wait(wait, 0, 0, 40); } }
+}
+const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const backups = () => fs.readdirSync(BAK).filter(f => /^agenda-\d{4}-\d\d-\d\d\.json$/.test(f)).sort();
+function loadData() {
+  if (!fs.existsSync(FILE)) return clean(null);
+  const d = readJson(FILE); if (d?.items) return clean(d);
+  fs.copyFileSync(FILE, path.join(DATA, `agenda-illisible-${Date.now()}.json`));
+  for (const b of backups().reverse()) { const x = readJson(path.join(BAK, b)); if (x?.items) return clean(x); }
+  return clean(null);
+}
+let data = loadData();
+function saveData(d) {
+  data = clean(d);
+  const today = path.join(BAK, `agenda-${toDay(nowMs())}.json`);
+  if (fs.existsSync(FILE) && !fs.existsSync(today) && readJson(FILE)?.items) { fs.copyFileSync(FILE, today); for (const b of backups().slice(0, -30)) fs.unlinkSync(path.join(BAK, b)); }
+  write(FILE, JSON.stringify(data));
+}
+
+/* ---------- Fenêtre principale ---------- */
+let win, tray, quitting = false, winReady = false, afterReady = [];
+const web = { preload: path.join(HERE, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false, spellcheck: false };
+const iconFile = path.join(HERE, 'assets', 'icon.ico');
+function createWindow(show) {
+  const st = readJson(path.join(DATA, 'fenetre.json')) || {}, area = screen.getPrimaryDisplay().workAreaSize;
+  const visible = st.x != null && screen.getAllDisplays().some(d => st.x < d.bounds.x + d.bounds.width - 80 && st.x + st.width > d.bounds.x + 80 && st.y >= d.bounds.y - 10 && st.y < d.bounds.y + d.bounds.height - 80);
+  win = new BrowserWindow({ width: Math.min(area.width, st.width || 1320), height: Math.min(area.height, st.height || 860), ...(visible ? { x: st.x, y: st.y } : {}), minWidth: 400, minHeight: 480, show: false, title: 'Mon agenda', icon: iconFile, backgroundColor: nativeTheme.shouldUseDarkColors ? '#151922' : '#ffffff', webPreferences: web });
+  // Identité de la fenêtre pour la barre des tâches : sans elle, Windows garde en mémoire une ancienne icône. (Pas app.setAppUserModelId : le démarrage avec Windows en dépend.)
+  if (app.isPackaged) win.setAppDetails({ appId: 'MonAgenda.Fenetre', appIconPath: process.execPath, appIconIndex: 0, relaunchCommand: `"${process.execPath}"`, relaunchDisplayName: 'Mon agenda' });
+  if (st.max) win.once('show', () => win.maximize());
+  win.loadFile(path.join(HERE, 'src', 'index.html'));
+  win.on('close', e => {
+    try { write(path.join(DATA, 'fenetre.json'), JSON.stringify({ ...win.getNormalBounds(), max: win.isMaximized() })); } catch { /* la position n'est pas essentielle */ }
+    if (!quitting) { e.preventDefault(); win.hide(); }
+  });
+  win.on('closed', () => { win = null; winReady = false; });
+  if (show) afterReady.push(() => win.show());
+}
+function open(channel, arg) {
+  if (!win) createWindow(true);
+  const go = () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); if (channel) win.webContents.send(channel, arg); };
+  if (winReady) go(); else afterReady.push(go);
+}
+
+/* ---------- Rappels ---------- */
+// Notre propre fenêtre plutôt qu'une notification Windows : elle reste jusqu'à la réponse et ignore « Ne pas déranger ».
+let rem = { last: null, pending: [], snoozed: [], ...(readJson(REM) || {}) }, rwin = null, rReady = false, ringNext = false, remSaved = '';
+for (const k of ['pending', 'snoozed']) if (!Array.isArray(rem[k])) rem[k] = [];
+const saveRem = () => { const { last, ...rest } = rem, s = JSON.stringify(rest); try { write(REM, JSON.stringify(rem)); remSaved = s; } catch { /* réessayé au prochain passage */ } };
+const find = r => { const it = data.items.find(i => i.id === r.id); return it?.start && /^\d{4}-\d\d-\d\d$/.test(r.key) ? occurrences(it, toMs(r.key), toMs(r.key) + DAY).find(o => o.key === r.key) : null; };
+function tick() {
+  const now = nowMs();
+  if (!Number.isFinite(rem.last) || rem.last > now + 2 * HOUR) rem.last = now;
+  if (now > rem.last) {
+    const add = r => { if (!rem.pending.some(p => p.id === r.id && p.key === r.key)) { rem.pending.push({ id: r.id, key: r.key }); ringNext = true; } };
+    for (const o of dueReminders(data.items, Math.max(rem.last, now - 7 * DAY), now)) if (o.end > now - DAY) add({ id: o.item.id, key: o.key });
+    for (const s of rem.snoozed) if (s.at <= now) add(s);
+    rem.snoozed = rem.snoozed.filter(s => s.at > now); rem.last = now; saveRem();
+  }
+  showReminders();
+}
+function showReminders() {
+  const list = rem.pending.map(p => ({ p, o: find(p) })).filter(x => x.o && !x.o.done).sort((a, b) => a.o.start - b.o.start);
+  if (list.length !== rem.pending.length) { rem.pending = list.map(x => x.p); saveRem(); }
+  if (!list.length) { rwin?.hide(); return; }
+  if (!rwin) {
+    rwin = new BrowserWindow({ width: 384, height: 160, show: false, frame: false, resizable: false, minimizable: false, maximizable: false, skipTaskbar: true, alwaysOnTop: true, title: 'Rappel', icon: iconFile, backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c212c' : '#ffffff', webPreferences: web });
+    rwin.setAlwaysOnTop(true, 'screen-saver'); rwin.loadFile(path.join(HERE, 'src', 'reminder.html'));
+    rwin.on('close', e => { if (!quitting) { e.preventDefault(); rwin.hide(); } });
+    return;
+  }
+  if (!rReady) return;
+  rwin.webContents.send('reminders', { ring: ringNext && data.settings.sound, list: list.map(({ o }) => ({ id: o.item.id, key: o.key, title: o.item.title, place: o.item.place, type: o.item.type, allDay: o.item.allDay, start: o.start, color: data.calendars.find(c => c.id === o.item.cal)?.color })) });
+  ringNext = false;
+}
+
+/* ---------- Échanges avec les pages ---------- */
+const handle = (name, fn) => ipcMain.handle(name, (e, ...a) => { if (!e.senderFrame?.url.startsWith(SRC)) throw new Error('Origine refusée'); return fn(...a, e); });
+handle('load', () => data);
+handle('save', d => { saveData(d); setImmediate(tick); });
+handle('ready', e => {
+  if (rwin && e.sender === rwin.webContents) { rReady = true; showReminders(); return; }
+  winReady = true; for (const f of afterReady.splice(0)) f();
+});
+handle('theme', t => { nativeTheme.themeSource = { light: 'light', dark: 'dark' }[t] || 'system'; });
+handle('openFolder', () => shell.openPath(DATA));
+handle('canAutostart', () => app.isPackaged);
+handle('autostart', (v, e) => {
+  const o = { args: ['--hidden'] };
+  if (typeof v === 'boolean' && app.isPackaged) app.setLoginItemSettings({ openAtLogin: v, ...o });
+  return app.getLoginItemSettings(o).openAtLogin;
+});
+handle('exportFile', async (name, text) => {
+  const r = await dialog.showSaveDialog(win, { title: 'Enregistrer', defaultPath: path.join(app.getPath('documents'), path.basename(String(name))) });
+  if (r.canceled) return null; fs.writeFileSync(r.filePath, String(text)); return r.filePath;
+});
+handle('importFile', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Importer', properties: ['openFile'], filters: [{ name: 'Agenda ou sauvegarde', extensions: ['ics', 'json'] }] });
+  if (r.canceled) return null;
+  if (fs.statSync(r.filePaths[0]).size > 50e6) return { error: 'Ce fichier est trop gros (plus de 50 Mo).' };
+  return { name: path.basename(r.filePaths[0]), text: fs.readFileSync(r.filePaths[0], 'utf8') };
+});
+handle('reminderSize', h => {
+  if (!rwin || !Number.isFinite(h) || h < 20 || !rem.pending.length) return;
+  const a = screen.getPrimaryDisplay().workArea, H = Math.min(Math.round(h), a.height - 32);
+  rwin.setBounds({ x: a.x + a.width - 384 - 16, y: a.y + a.height - H - 16, width: 384, height: H }); if (!rwin.isVisible()) rwin.showInactive();
+});
+handle('reminderAct', (id, key, act) => {
+  const r = { id: String(id), key: String(key) }, o = find(r);
+  rem.pending = rem.pending.filter(p => p.id !== r.id || p.key !== r.key);
+  const m = /^snooze(10|60)$/.exec(act); if (m) rem.snoozed.push({ ...r, at: nowMs() + +m[1] * MIN });
+  if (act === 'done' && o && !o.done) { saveData({ ...data, items: toggleDone(data.items, o) }); win?.webContents.send('changed', data); }
+  if (act === 'open') open('open', r);
+  saveRem(); showReminders();
+});
+
+/* ---------- Démarrage ---------- */
+app.on('second-instance', () => open());
+app.on('before-quit', () => { quitting = true; });
+app.on('window-all-closed', () => {});
+app.on('web-contents-created', (_e, c) => { c.setWindowOpenHandler(() => ({ action: 'deny' })); c.on('will-navigate', e => e.preventDefault()); });
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  session.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
+  nativeTheme.themeSource = { light: 'light', dark: 'dark' }[data.settings.theme] || 'system';
+  createWindow(!process.argv.includes('--hidden'));
+  tray = new Tray(iconFile); tray.setToolTip('Mon agenda'); tray.on('click', () => open());
+  tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Ouvrir', click: () => open() }, { label: 'Ajouter', click: () => open('add') }, { type: 'separator' }, { label: 'Quitter (coupe les rappels)', click: () => app.quit() }]));
+  tick(); setInterval(tick, 10000); powerMonitor.on('resume', tick); powerMonitor.on('unlock-screen', tick);
+});
