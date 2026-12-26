@@ -15,6 +15,7 @@ Un agenda pour Windows, en français, qui fonctionne sans internet et sans compt
 - **Heures** : total de la semaine et du mois pour les agendas choisis, avec une paie estimée si un tarif horaire est indiqué dans les réglages.
 - **Tâches** : avec une date, ou dans la liste « À faire, sans date ».
 - **Répétitions** : modifier une seule date, les suivantes ou toute la série.
+- **Partager une semaine** : en image (copiée ou enregistrée), par mail ou par un lien, avec tout ou seulement « Occupé ».
 - **MAJ** : le bouton en haut à droite liste les nouveautés (à compléter dans `src/nouveautes.js`).
 - **Rappels** : ils s'affichent même fenêtre fermée, tant que l'agenda tourne à côté de l'horloge.
 - **Import et export** au format `.ics` (Google, Outlook, iPhone).

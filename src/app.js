@@ -8,11 +8,12 @@ import { renderTime, renderMonth, renderList, renderSearch, weekDays, startDrag,
 import { openEditor, blank, addItem, ensureReminder, dialog, confirmBox } from './editor.js';
 import { renderShifts, stopStamp } from './shifts.js';
 import { openNews } from './nouveautes.js';
+import { openShare } from './partage.js';
 
 const $ = id => document.getElementById(id);
 const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
 const narrow = matchMedia('(max-width: 860px)');
-for (const [id, name] of [['addcal', 'plus'], ['toggle', 'menu'], ['quickicon', 'plus'], ['searchicon', 'search'], ['settings', 'gear'], ['prev', 'prev'], ['next', 'next']]) $(id).append(icon(name));
+for (const [id, name] of [['addcal', 'plus'], ['toggle', 'menu'], ['quickicon', 'plus'], ['searchicon', 'search'], ['settings', 'gear'], ['share', 'share'], ['prev', 'prev'], ['next', 'next']]) $(id).append(icon(name));
 
 /* ---------- Affichage ---------- */
 function heading() {
@@ -162,6 +163,7 @@ async function settings() {
 }
 $('settings').onclick = settings;
 $('news').onclick = openNews;
+$('share').onclick = openShare;
 
 /* ---------- Clavier, horloge, liens avec Windows ---------- */
 addEventListener('keydown', e => {

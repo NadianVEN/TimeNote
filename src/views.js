@@ -8,8 +8,8 @@ import { openEditor, askScope, blank } from './editor.js';
 export const HH = 52;
 const STEP = 15 * MIN, main = () => document.getElementById('main');
 const color = occ => ({ '--c': COLORS[calOf(occ.item).color] });
-const isBar = o => o.item.allDay || o.end - o.start >= DAY;
-const range = o => o.item.allDay ? 'toute la journée' : o.end > o.start ? `${fmtTime(o.start)} à ${fmtTime(o.end)}` : fmtTime(o.start);
+export const isBar = o => o.item.allDay || o.end - o.start >= DAY;
+export const range = o => o.item.allDay ? 'toute la journée' : o.end > o.start ? `${fmtTime(o.start)} à ${fmtTime(o.end)}` : fmtTime(o.start);
 const shown = () => visible().filter(i => S.data.settings.tasks || i.type !== 'task');
 export const goDay = ms => { S.ui.cursor = startOfDay(ms); S.ui.view = 'day'; S.render(); };
 
@@ -108,7 +108,7 @@ function startCreate(e, day) {
 }
 
 /* ---------- Jour et semaine ---------- */
-function columns(segs) { // côte à côte quand ça se chevauche
+export function columns(segs) { // côte à côte quand ça se chevauche
   segs.sort((a, b) => a.a - b.a || b.b - a.b);
   let group = [], end = -1;
   const flush = () => { const n = Math.max(0, ...group.map(s => s.col)) + 1; for (const s of group) { s.n = n; s.w = 1; while (s.col + s.w < n && !group.some(o => o.col === s.col + s.w && o.a < s.vb && o.vb > s.a)) s.w++; } group = []; };
@@ -120,7 +120,7 @@ function columns(segs) { // côte à côte quand ça se chevauche
   }
   flush(); return segs;
 }
-function lanes(occs, from, n) { // empile les éléments d'une rangée de n jours
+export function lanes(occs, from, n) { // empile les éléments d'une rangée de n jours
   const used = [], out = [];
   const segs = occs.map(o => { const bar = isBar(o), d0 = startOfDay(o.start), d1 = bar ? startOfDay(Math.max(o.end - 1, o.start)) : d0; return { o, bar, c0: (d0 - from) / DAY, c1: (d1 - from) / DAY }; })
     .filter(s => s.c1 >= 0 && s.c0 < n).sort((a, b) => b.bar - a.bar || Math.max(0, a.c0) - Math.max(0, b.c0) || (a.bar ? (b.c1 - b.c0) - (a.c1 - a.c0) : a.o.start - b.o.start));

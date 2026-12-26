@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain, dialog, screen, nativeTheme, powerMonitor, shell, session } from 'electron';
+import { app, BrowserWindow, Tray, Menu, ipcMain, dialog, screen, nativeTheme, powerMonitor, shell, session, clipboard, ClipboardItem } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -117,6 +117,21 @@ handle('autostart', (v, e) => {
 handle('exportFile', async (name, text) => {
   const r = await dialog.showSaveDialog(win, { title: 'Enregistrer', defaultPath: path.join(app.getPath('documents'), path.basename(String(name))) });
   if (r.canceled) return null; fs.writeFileSync(r.filePath, String(text)); return r.filePath;
+});
+/* Partage : tout passe par le presse-papiers, un fichier ou un brouillon de mail. Rien n'est envoyé d'ici. */
+const PAGE = process.env.AGENDA_PAGE ?? 'https://nadianven.github.io/semaine/'; // page qui ouvre les liens (dossier page/, dépôt NadianVEN/semaine) ; vide : pas de bouton « Lien »
+const png = u => { if (typeof u !== 'string' || !u.startsWith('data:image/png;base64,') || u.length > 60e6) throw new Error('Image refusée'); return Buffer.from(u.slice(22), 'base64'); };
+handle('linkPage', () => PAGE);
+handle('copyImage', u => clipboard.write([new ClipboardItem({ 'image/png': new Blob([png(u)], { type: 'image/png' }) })]));
+handle('copyText', t => clipboard.writeText(String(t)));
+handle('saveImage', async (name, u) => {
+  const buf = png(u), r = await dialog.showSaveDialog(win, { title: "Enregistrer l'image", defaultPath: path.join(app.getPath('pictures'), path.basename(String(name))), filters: [{ name: 'Image', extensions: ['png'] }] });
+  if (r.canceled) return null; fs.writeFileSync(r.filePath, buf); return r.filePath;
+});
+handle('mail', (gmail, subject, bodies) => { // Windows refuse les adresses de plus de 2 000 signes environ : on prend le premier texte qui tient
+  const enc = s => encodeURIComponent(String(s).toWellFormed().replace(/\r?\n/g, '\r\n'));
+  const url = b => gmail ? `https://mail.google.com/mail/?view=cm&fs=1&su=${enc(subject)}&body=${enc(b)}` : `mailto:?subject=${enc(subject)}&body=${enc(b)}`;
+  return shell.openExternal(bodies.map(url).find(u => u.length <= 2000) ?? url(''));
 });
 handle('importFile', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Importer', properties: ['openFile'], filters: [{ name: 'Agenda ou sauvegarde', extensions: ['ics', 'json'] }] });

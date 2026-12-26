@@ -1,0 +1,16 @@
+@font-face { font-family: Bricolage; src: url(fonts/bricolage-grotesque-latin-wght-normal.woff2) format('woff2'); font-weight: 200 800; }
+:root { color-scheme: light dark; --paper: #fff; --ink: #1a2238; --soft: #56607a; --rule: #d9e2f2; --margin: #e79a9f; --accent: #2348b8; font: 16px/1.45 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --paper: #151922; --ink: #e6eaf3; --soft: #9ca7bf; --rule: #29303f; --margin: #8c4349; --accent: #8fabff; } }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--paper); color: var(--ink); }
+main { max-width: 1400px; margin: 0 auto; padding: 28px 20px 48px; }
+h1, h2 { font-family: Bricolage, 'Segoe UI', sans-serif; letter-spacing: -.01em; line-height: 1.2; }
+h1 { font-size: clamp(24px, 5vw, 34px); font-weight: 650; margin-bottom: 20px; text-wrap: balance; }
+h2 { font-size: 17px; font-weight: 600; margin-bottom: 10px; }
+p, span { color: var(--soft); }
+section { border-top: 1px solid var(--rule); padding: 14px 0 18px; min-width: 0; }
+.today h2 { color: var(--accent); }
+ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+li { padding: 9px 12px; border-radius: 8px; background: color-mix(in oklab, var(--c) 17%, var(--paper)); overflow-wrap: anywhere; }
+li b, li span { display: block; } li b { font-weight: 650; } li span { font-size: 14.5px; font-variant-numeric: tabular-nums; color: inherit; }
+@media (min-width: 1000px) { .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-left: 1px solid var(--margin); } section { padding: 14px 10px; border-right: 1px solid var(--rule); } }

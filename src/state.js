@@ -21,6 +21,7 @@ export function h(tag, props = {}, ...kids) {
 const ICONS = {
   prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l4.5 4.5', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6L6 18',
   menu: 'M4 6h16M4 12h16M4 18h16', gear: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5M8 14.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5',
+  share: 'M12 15V4M8 7.5L12 3.5l4 4M5 12v7.5h14V12',
   check: 'M5 12.5l4.5 4.5L19 7.5', pen: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z', repeat: 'M5 11V9a3 3 0 0 1 3-3h11M16 3l3 3-3 3M19 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4'
 };
 export function icon(name) {
