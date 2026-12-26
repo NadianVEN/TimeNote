@@ -11,6 +11,8 @@
 <aside id="side" aria-label="Calendriers et tâches">
   <div id="mini"></div>
   <section><div class="sh"><h2>Agendas</h2><button type="button" class="ib" id="addcal" aria-label="Créer un agenda" title="Créer un agenda"></button></div><ul id="cals"></ul></section>
+  <section><div class="sh"><h2>Créneaux</h2><button type="button" class="ib" id="addshift" aria-label="Créer un créneau" title="Créer un créneau"></button></div><ul id="shifts"></ul></section>
+  <section id="hours"><div class="sh"><h2>Heures</h2></div><dl id="sums"></dl><p class="note" id="sumsof"></p></section>
   <section class="todo"><div class="sh"><h2>À faire, sans date</h2></div>
     <form id="noteform"><input id="note" type="text" maxlength="500" placeholder="Noter une idée, une course…" aria-label="Ajouter une tâche sans date"></form>
     <div id="todos"></div></section>
@@ -34,6 +36,7 @@
       <div class="seg" id="views" role="group" aria-label="Affichage"><button type="button" data-v="day">Jour</button><button type="button" data-v="week">Semaine</button><button type="button" data-v="month">Mois</button><button type="button" data-v="list">Liste</button></div>
     </div>
   </header>
+  <div id="stamp" hidden></div>
   <div id="notice" hidden></div>
   <main id="main"></main>
 </div>

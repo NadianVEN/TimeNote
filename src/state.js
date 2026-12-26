@@ -39,7 +39,7 @@ export async function save() {
   try { await api.save(S.data); }
   catch { toast("L'enregistrement a échoué. Vérifiez que le disque n'est pas plein.", 'Réessayer', save, 0); }
 }
-const snap = () => ({ items: S.data.items, calendars: S.data.calendars });
+const snap = () => ({ items: S.data.items, calendars: S.data.calendars, templates: S.data.templates });
 export function commit(label, patch) {
   S.undo.push(snap()); if (S.undo.length > 100) S.undo.shift(); S.redo = [];
   S.data = { ...S.data, ...patch }; save(); S.render();

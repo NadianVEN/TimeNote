@@ -6,6 +6,7 @@ import { parse } from './lib/parse.js';
 import { toIcs, fromIcs } from './lib/ics.js';
 import { renderTime, renderMonth, renderList, renderSearch, weekDays, startDrag, check, overdue, goDay } from './views.js';
 import { openEditor, blank, addItem, ensureReminder, dialog, confirmBox } from './editor.js';
+import { renderShifts, stopStamp } from './shifts.js';
 
 const $ = id => document.getElementById(id);
 const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
@@ -23,6 +24,7 @@ function heading() {
   return [m1 === m2 ? cap(MOIS[m1]) + ' ' + y1 : `${cap(MOIS[m1])}${y1 !== y2 ? ' ' + y1 : ''} – ${MOIS[m2]} ${y2}`, 'semaine ' + weekNumber(d[0])];
 }
 S.render = () => {
+  renderShifts();
   const [t, s] = heading(); $('title').textContent = t; $('sub').textContent = s; document.title = 'Mon agenda';
   for (const b of $('views').children) b.setAttribute('aria-pressed', String(!S.ui.query && b.dataset.v === S.ui.view));
   document.body.classList.toggle('noside', !S.data.settings.side);
@@ -102,14 +104,15 @@ $('quick').onsubmit = e => {
 
 /* ---------- Agendas ---------- */
 function editCal(c) {
-  const isNew = !c, d = { ...(c || { id: uid(), name: '', color: Object.keys(COLORS).find(k => !S.data.calendars.some(x => x.color === k)) || 'bleu', hidden: false }) };
+  const isNew = !c, d = { ...(c || { id: uid(), name: '', color: Object.keys(COLORS).find(k => !S.data.calendars.some(x => x.color === k)) || 'bleu', hidden: false, hours: false }) };
   return dialog('small', isNew ? 'Nouvel agenda' : 'Modifier l\'agenda', close => {
     const name = h('input', { type: 'text', value: d.name, maxLength: 60, 'aria-label': 'Nom', placeholder: 'Nom, par exemple Sport', autofocus: true });
     const sw = h('div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Couleur' }); const draw = () => { for (const b of sw.children) b.setAttribute('aria-checked', String(b.dataset.k === d.color)); };
     sw.append(...Object.entries(COLORS).map(([k, v]) => h('button', { type: 'button', role: 'radio', 'data-k': k, 'aria-label': k, title: cap(k), style: { '--c': v }, onclick() { d.color = k; draw(); } }))); draw();
+    const count = h('input', { type: 'checkbox', checked: !!d.hours });
     const n = c ? S.data.items.filter(i => i.cal === c.id).length : 0;
-    return h('form', { onsubmit(e) { e.preventDefault(); d.name = name.value.trim() || 'Agenda'; close(true); commit(isNew ? 'Agenda créé' : 'Agenda modifié', { calendars: isNew ? [...S.data.calendars, d] : S.data.calendars.map(x => x.id === d.id ? d : x) }); } },
-      h('h2', {}, isNew ? 'Nouvel agenda' : 'Modifier l\'agenda'), name, sw,
+    return h('form', { onsubmit(e) { e.preventDefault(); d.name = name.value.trim() || 'Agenda'; d.hours = count.checked; close(true); commit(isNew ? 'Agenda créé' : 'Agenda modifié', { calendars: isNew ? [...S.data.calendars, d] : S.data.calendars.map(x => x.id === d.id ? d : x) }); } },
+      h('h2', {}, isNew ? 'Nouvel agenda' : 'Modifier l\'agenda'), name, sw, h('label', { class: 'tick count' }, count, 'Compter les heures de cet agenda'),
       h('div', { class: 'foot' }, c && S.data.calendars.length > 1 && h('button', { type: 'button', class: 'btn quiet danger-text', async onclick() { close(); if (!n || await confirmBox(`Supprimer « ${c.name} » ?`, `${plural(n, 'élément')} de cet agenda ${n > 1 ? 'seront supprimés' : 'sera supprimé'} avec lui.`, 'Supprimer', true)) commit(`Agenda « ${c.name} » supprimé`, { calendars: S.data.calendars.filter(x => x.id !== c.id), items: S.data.items.filter(i => i.cal !== c.id) }); } }, 'Supprimer'),
         h('span', { class: 'grow' }), h('button', { type: 'button', class: 'btn', onclick: () => close() }, 'Annuler'), h('button', { type: 'submit', class: 'btn primary' }, isNew ? 'Créer' : 'Enregistrer')));
   });
@@ -130,18 +133,20 @@ async function importFile() {
   let raw; try { raw = JSON.parse(f.text); } catch { /* traité juste après */ }
   if (!raw || !Array.isArray(raw.items)) return toast("Ce fichier n'est ni un agenda .ics, ni une sauvegarde de Mon agenda.");
   const d = clean(raw);
-  if (await confirmBox('Remplacer par cette sauvegarde ?', `Elle contient ${plural(d.items.length, 'élément')}. L'agenda actuel en a ${S.data.items.length}. Vous pourrez annuler juste après.`, 'Remplacer')) commit('Sauvegarde restaurée', { items: d.items, calendars: d.calendars });
+  if (await confirmBox('Remplacer par cette sauvegarde ?', `Elle contient ${plural(d.items.length, 'élément')}. L'agenda actuel en a ${S.data.items.length}. Vous pourrez annuler juste après.`, 'Remplacer')) commit('Sauvegarde restaurée', { items: d.items, calendars: d.calendars, templates: raw.templates ? d.templates : S.data.templates });
 }
 async function settings() {
   const auto = S.canAutostart && await api.autostart();
   dialog('settings', 'Réglages', close => {
     const s = () => S.data.settings, sel = (k, opts) => { const e = h('select', { 'aria-label': k, onchange() { const v = JSON.parse(e.value); setSetting({ [k]: v }); if (k === 'theme') api.theme(v); } }, opts.map(([v, t]) => h('option', { value: JSON.stringify(v), selected: s()[k] === v }, t))); return e; };
     const tick = (label, on, fn) => { const i = h('input', { type: 'checkbox', checked: on, onchange: () => fn(i.checked) }); return h('label', { class: 'tick' }, i, label); }, line = (t, ...c) => h('div', { class: 'line' }, h('span', {}, t), h('div', {}, ...c));
+    const rate = h('input', { type: 'number', min: 0, max: 9999, step: '0.01', class: 'rate', 'aria-label': 'Tarif horaire', placeholder: 'Aucun', value: s().rate || '', onchange() { const v = Math.round(parseFloat(rate.value) * 100) / 100; setSetting({ rate: v > 0 && v < 10000 ? v : 0 }); rate.value = s().rate || ''; } });
     const kb = (k, t) => h('li', {}, h('kbd', {}, k), t);
     return [h('div', { class: 'sh' }, h('h2', {}, 'Réglages'), h('button', { type: 'button', class: 'ib', 'aria-label': 'Fermer', autofocus: true, onclick: () => close() }, icon('close'))), h('div', { class: 'ed-body' },
       line('Apparence', sel('theme', [['auto', 'Comme Windows'], ['light', 'Claire'], ['dark', 'Sombre']])),
       line('Rappel par défaut', sel('reminder', [[null, 'Aucun'], [0, "À l'heure pile"], [5, '5 min avant'], [10, '10 min avant'], [15, '15 min avant'], [30, '30 min avant'], [60, '1 h avant'], [1440, '1 jour avant']])),
       line("Durée d'un événement", sel('duration', [[30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1 h 30'], [120, '2 h']])),
+      line('Tarif horaire, pour estimer la paie', rate, ' € de l\'heure'),
       h('div', { class: 'ticks' }, tick('Son des rappels', s().sound, v => setSetting({ sound: v })), tick('Jours fériés', s().holidays, v => setSetting({ holidays: v })), tick("Tâches datées dans l'agenda", s().tasks, v => setSetting({ tasks: v })),
         S.canAutostart && tick('Démarrer avec Windows', auto, async v => { await api.autostart(v); setSetting({ askedAutostart: true }); })),
       h('h3', {}, 'Vos données'), h('p', { class: 'note' }, 'Tout reste sur cet ordinateur. Une copie est gardée chaque jour, pendant 30 jours.'),
@@ -157,7 +162,7 @@ $('settings').onclick = settings;
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   const typing = e.target.matches?.('input, textarea, select');
-  if (e.key === 'Escape') { closeSide(); if (S.ui.query) { clearSearch(); S.render(); } if (typing) e.target.blur(); return; }
+  if (e.key === 'Escape') { if (stopStamp()) return; closeSide(); if (S.ui.query) { clearSearch(); S.render(); } if (typing) e.target.blur(); return; }
   if (e.ctrlKey && !e.altKey && !typing) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); } else if (e.key.toLowerCase() === 'f') { e.preventDefault(); $('search').focus(); } return; }
   if (typing || e.ctrlKey || e.altKey || e.metaKey) return;
   const act = { n: () => q.focus(), a: toToday, j: () => setView('day'), s: () => setView('week'), m: () => setView('month'), l: () => setView('list'), '/': () => $('search').focus(), arrowleft: () => move(-1), arrowright: () => move(1) }[e.key.toLowerCase()];

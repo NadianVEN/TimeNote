@@ -46,7 +46,7 @@ export function retime(item, s, e, allDay) {
   if (!item.start || !!item.allDay !== allDay) it.reminders = allDay ? (item.start && item.reminders.length ? [0] : []) : def == null ? [] : [def];
   return it;
 }
-function preview(t) {
+export function preview(t) {
   document.querySelectorAll('.ghost').forEach(n => n.remove()); document.querySelectorAll('.drop').forEach(n => n.classList.remove('drop'));
   if (!t) return;
   if (t.zone === 'grid') {
@@ -164,7 +164,7 @@ export function renderTime() {
     h('div', { class: 'tg-top' },
       h('div', { class: 'tg-head' }, h('div', { class: 'gut' }), days.map(d => {
         const f = hol && holiday(toDay(d));
-        return h('button', { type: 'button', class: 'dh' + (d === today ? ' today' : ''), 'aria-label': fmtDay(d, { year: true }), onclick: () => goDay(d) }, h('span', {}, JOURS[weekday(d)].slice(0, n === 1 ? 9 : 3) + (n === 1 ? '' : '.')), h('b', {}, String(ymd(d)[2])), f && h('small', { title: f }, f));
+        return h('button', { type: 'button', class: 'dh' + (d === today ? ' today' : ''), 'data-day': d, 'aria-label': fmtDay(d, { year: true }), onclick: () => goDay(d) }, h('span', {}, JOURS[weekday(d)].slice(0, n === 1 ? 9 : 3) + (n === 1 ? '' : '.')), h('b', {}, String(ymd(d)[2])), f && h('small', { title: f }, f));
       })),
       h('div', { class: 'tg-all' }, h('div', { class: 'gut' }, 'journée'),
         h('div', { class: 'allgrid', style: { height: Math.max(1, rows) * 24 + 10 + 'px' } },

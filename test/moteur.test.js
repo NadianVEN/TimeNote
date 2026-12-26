@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toMs, toDay, holiday, weekNumber, DAY, HOUR, MIN } from '../src/lib/dates.js';
+import { toMs, toDay, toStr, holiday, weekNumber, DAY, HOUR, MIN } from '../src/lib/dates.js';
 import { occurrences, expand, editOccurrence, removeOccurrence, toggleDone, dueReminders, describeRule, setSpan } from '../src/lib/recur.js';
 import { parse } from '../src/lib/parse.js';
 import { toIcs, fromIcs } from '../src/lib/ics.js';
 import { clean, DEFAULT } from '../src/lib/model.js';
+import { shiftSpan, worked, fmtHours } from '../src/lib/shifts.js';
 
 const cals = DEFAULT().calendars;
 const ev = o => ({ id: 'x', type: 'event', title: 'T', cal: 'perso', place: '', notes: '', allDay: false, start: '2026-01-05T09:00', end: '2026-01-05T10:00', reminders: [], rrule: null, exdates: [], doneDates: [], done: false, ...o });
@@ -98,4 +99,20 @@ test('texte des répétitions', () => assert.equal(describeRule({ freq: 'week', 
 
 test("rappel à l'heure (pile)", () => {
   for (const f of ["Gâteau 15h rappel à l'heure", "Gâteau 15h rappel à l'heure pile"]) { const d = parse(f, { now: Date.UTC(2026, 11, 1, 8), calendars: DEFAULT().calendars, reminder: 10, duration: 60 }); assert.equal(d.title, 'Gâteau'); assert.deepEqual(d.reminders, [0]); }
+});
+
+test('créneaux : fin le lendemain, données abîmées écartées', () => {
+  const day = toMs('2026-12-28');
+  assert.deepEqual(shiftSpan({ from: '09:00', to: '14:00' }, day).map(toStr), ['2026-12-28T09:00', '2026-12-28T14:00']);
+  assert.deepEqual(shiftSpan({ from: '22:00', to: '06:00' }, day).map(toStr), ['2026-12-28T22:00', '2026-12-29T06:00']);
+  const d = clean({ templates: [{ id: 'a', title: 'Boulot', from: '09:00', to: '14:00', cal: 'disparu' }, { id: 'a', from: '09:00', to: '10:00' }, { id: 'b', from: '25:00', to: '10:00' }, { id: 'c', from: '10:00', to: '10:00' }, null] });
+  assert.equal(d.templates.length, 1); assert.equal(d.templates[0].cal, d.calendars[0].id); assert.deepEqual(clean({ items: [] }).templates, []);
+});
+test('heures : agendas comptés, chevauchement, nuit coupée, répétition', () => {
+  const cals = clean({ calendars: [{ id: 'travail', name: 'T' }, { id: 'perso', name: 'P' }] }).calendars, a = toMs('2026-12-28'), b = toMs('2027-01-04');
+  assert.deepEqual(cals.map(c => c.hours), [true, false]);
+  const ev = (start, end, x = {}) => ({ id: start + end, type: 'event', title: 'x', start, end, allDay: false, cal: 'travail', rrule: null, exdates: [], doneDates: [], ...x });
+  const items = [ev('2026-12-28T09:00', '2026-12-28T14:00'), ev('2026-12-28T10:00', '2026-12-28T11:00'), ev('2026-12-28T13:00', '2026-12-28T14:30'), ev('2026-12-29T09:00', '2026-12-29T18:00', { cal: 'perso' }), ev('2027-01-03T22:00', '2027-01-04T06:00'), ev('2026-12-30', '2026-12-30', { allDay: true }), ev('2026-12-22T09:00', '2026-12-22T10:00', { rrule: { freq: 'week', interval: 1, days: [1] } })];
+  assert.equal(worked(items, cals, a, b), 330 + 120 + 60);
+  assert.equal(fmtHours(1440), '24 h'); assert.equal(fmtHours(330), '5 h 30'); assert.equal(fmtHours(0), '0 h');
 });

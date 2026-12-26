@@ -12,15 +12,16 @@ export const DEFAULT = () => ({
   items: [],
   calendars: [
     { id: 'perso', name: 'Perso', color: 'bleu', hidden: false },
-    { id: 'travail', name: 'Travail', color: 'ocre', hidden: false },
+    { id: 'travail', name: 'Travail', color: 'ocre', hidden: false, hours: true },
     { id: 'famille', name: 'Famille', color: 'vert', hidden: false },
     { id: 'sante', name: 'Santé', color: 'corail', hidden: false }
   ],
-  settings: { theme: 'auto', reminder: 10, duration: 60, holidays: true, view: 'week', tasks: true, side: true, sound: true, askedAutostart: false }
+  templates: [],
+  settings: { theme: 'auto', reminder: 10, duration: 60, holidays: true, view: 'week', tasks: true, side: true, sound: true, askedAutostart: false, rate: 0 }
 });
 
 const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
-const D = /^\d{4}-\d{2}-\d{2}$/, DT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const D = /^\d{4}-\d{2}-\d{2}$/, DT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, T = /^([01]\d|2[0-3]):[0-5]\d$/;
 const okDate = (v, re) => typeof v === 'string' && re.test(v) && Number.isFinite(toMs(v));
 const dates = a => Array.isArray(a) ? [...new Set(a.filter(x => okDate(x, D)))] : [];
 const int = (v, lo, hi, def) => Number.isInteger(v) && v >= lo && v <= hi ? v : def;
@@ -54,18 +55,20 @@ export function clean(raw) {
   const def = DEFAULT();
   if (!raw || typeof raw !== 'object') return def;
   let calendars = (Array.isArray(raw.calendars) ? raw.calendars : []).filter(c => c && typeof c.id === 'string' && c.id)
-    .map(c => ({ id: str(c.id, 80), name: str(c.name, 60) || 'Agenda', color: COLORS[c.color] ? c.color : 'bleu', hidden: !!c.hidden }));
+    .map(c => ({ id: str(c.id, 80), name: str(c.name, 60) || 'Agenda', color: COLORS[c.color] ? c.color : 'bleu', hidden: !!c.hidden, hours: c.hours === undefined ? c.id === 'travail' : !!c.hours }));
   if (!calendars.length) calendars = def.calendars;
   const s = raw.settings || {};
-  const seen = new Set();
+  const seen = new Set(), ids = new Set();
   const items = (Array.isArray(raw.items) ? raw.items : []).map(i => cleanItem(i, calendars)).filter(i => i && !seen.has(i.id) && seen.add(i.id));
+  const templates = (Array.isArray(raw.templates) ? raw.templates : []).filter(t => t && typeof t.id === 'string' && t.id && T.test(t.from) && T.test(t.to) && t.from !== t.to && !ids.has(t.id) && ids.add(t.id))
+    .map(t => ({ id: str(t.id, 80), title: str(t.title, 200) || 'Créneau', from: t.from, to: t.to, place: str(t.place, 500), cal: calendars.some(c => c.id === t.cal) ? t.cal : calendars[0].id }));
   return {
-    version: 1, items, calendars,
+    version: 1, items, calendars, templates,
     settings: {
       theme: ['auto', 'light', 'dark'].includes(s.theme) ? s.theme : 'auto',
       reminder: s.reminder === null ? null : int(s.reminder, 0, 525600, 10), duration: int(s.duration, 15, 480, 60),
       holidays: s.holidays !== false, view: ['day', 'week', 'month', 'list'].includes(s.view) ? s.view : 'week',
-      tasks: s.tasks !== false, side: s.side !== false, sound: s.sound !== false, askedAutostart: !!s.askedAutostart
+      tasks: s.tasks !== false, side: s.side !== false, sound: s.sound !== false, askedAutostart: !!s.askedAutostart, rate: Number.isFinite(s.rate) && s.rate > 0 && s.rate < 10000 ? Math.round(s.rate * 100) / 100 : 0
     }
   };
 }
