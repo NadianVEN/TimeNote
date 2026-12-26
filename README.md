@@ -63,14 +63,14 @@ Avec le lien, la semaine est écrite dans le lien lui-même, sans être stockée
 
 ## Installer
 
-L'application se fabrique depuis ce dépôt. Il faut Windows et [Node.js](https://nodejs.org).
+**[Télécharger Mon agenda 1.0](https://github.com/NadianVEN/mon-agenda/releases/download/v1.0.0/Mon-agenda-1.0.0-windows.zip)** (146 Mo, pour Windows 10 ou 11 en 64 bits)
 
-```
-npm install
-npm run build
-```
+1. Clic droit sur le fichier téléchargé, puis « Extraire tout ».
+2. Ouvrez `Mon agenda`, puis `Application`, et double-cliquez sur `Mon agenda.exe`.
 
-Le programme se trouve ensuite dans `dist/Mon agenda-win32-x64`. Pour l'essayer sans le fabriquer : `npm start`.
+L'application n'est pas signée : Windows peut afficher « Windows a protégé votre ordinateur ». Pour l'ouvrir quand même, cliquez sur « Informations complémentaires », puis « Exécuter quand même ».
+
+Pour la fabriquer soi-même, avec [Node.js](https://nodejs.org) : `npm install`, puis `npm run build`.
 
 <details>
 <summary><b>Pour les développeurs</b> : tests et organisation</summary>
