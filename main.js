@@ -48,9 +48,9 @@ const iconFile = path.join(HERE, 'assets', 'icon.ico');
 function createWindow(show) {
   const st = readJson(path.join(DATA, 'fenetre.json')) || {}, area = screen.getPrimaryDisplay().workAreaSize;
   const visible = st.x != null && screen.getAllDisplays().some(d => st.x < d.bounds.x + d.bounds.width - 80 && st.x + st.width > d.bounds.x + 80 && st.y >= d.bounds.y - 10 && st.y < d.bounds.y + d.bounds.height - 80);
-  win = new BrowserWindow({ width: Math.min(area.width, st.width || 1320), height: Math.min(area.height, st.height || 860), ...(visible ? { x: st.x, y: st.y } : {}), minWidth: 400, minHeight: 480, show: false, title: 'Mon agenda', icon: iconFile, backgroundColor: themeOf()[2], webPreferences: web });
+  win = new BrowserWindow({ width: Math.min(area.width, st.width || 1320), height: Math.min(area.height, st.height || 860), ...(visible ? { x: st.x, y: st.y } : {}), minWidth: 400, minHeight: 480, show: false, title: 'TimeNote', icon: iconFile, backgroundColor: themeOf()[2], webPreferences: web });
   // Identité de la fenêtre pour la barre des tâches : sans elle, Windows garde en mémoire une ancienne icône. (Pas app.setAppUserModelId : le démarrage avec Windows en dépend.)
-  if (app.isPackaged) win.setAppDetails({ appId: 'MonAgenda.Fenetre', appIconPath: process.execPath, appIconIndex: 0, relaunchCommand: `"${process.execPath}"`, relaunchDisplayName: 'Mon agenda' });
+  if (app.isPackaged) win.setAppDetails({ appId: 'TimeNote.Fenetre', appIconPath: process.execPath, appIconIndex: 0, relaunchCommand: `"${process.execPath}"`, relaunchDisplayName: 'TimeNote' });
   if (st.max) win.once('show', () => win.maximize());
   win.loadFile(path.join(HERE, 'src', 'index.html'));
   win.on('close', e => {
@@ -163,7 +163,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
   setTheme(data.settings.theme);
   createWindow(!process.argv.includes('--hidden'));
-  tray = new Tray(iconFile); tray.setToolTip('Mon agenda'); tray.on('click', () => open());
+  tray = new Tray(iconFile); tray.setToolTip('TimeNote'); tray.on('click', () => open());
   tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Ouvrir', click: () => open() }, { label: 'Ajouter', click: () => open('add') }, { type: 'separator' }, { label: 'Quitter (coupe les rappels)', click: () => app.quit() }]));
   tick(); setInterval(tick, 10000); powerMonitor.on('resume', tick); powerMonitor.on('unlock-screen', tick);
 });

@@ -28,7 +28,7 @@ function heading() {
 S.render = () => {
   document.documentElement.dataset.theme = S.data.settings.theme;
   renderShifts();
-  const [t, s] = heading(); $('title').textContent = t; $('sub').textContent = s; document.title = 'Mon agenda';
+  const [t, s] = heading(); $('title').textContent = t; $('sub').textContent = s; document.title = 'TimeNote';
   for (const b of $('views').children) b.setAttribute('aria-pressed', String(!S.ui.query && b.dataset.v === S.ui.view));
   document.body.classList.toggle('noside', !S.data.settings.side);
   if (S.ui.query) renderSearch(); else if (S.ui.view === 'month') renderMonth(); else if (S.ui.view === 'list') renderList(); else renderTime();
@@ -134,7 +134,7 @@ async function importFile() {
     return;
   }
   let raw; try { raw = JSON.parse(f.text); } catch { /* traité juste après */ }
-  if (!raw || !Array.isArray(raw.items)) return toast("Ce fichier n'est ni un agenda .ics, ni une sauvegarde de Mon agenda.");
+  if (!raw || !Array.isArray(raw.items)) return toast("Ce fichier n'est ni un agenda .ics, ni une sauvegarde de TimeNote.");
   const d = clean(raw);
   if (await confirmBox('Remplacer par cette sauvegarde ?', `Elle contient ${plural(d.items.length, 'élément')}. L'agenda actuel en a ${S.data.items.length}. Vous pourrez annuler juste après.`, 'Remplacer')) commit('Sauvegarde restaurée', { items: d.items, calendars: d.calendars, templates: raw.templates ? d.templates : S.data.templates });
 }
@@ -156,7 +156,7 @@ async function settings() {
         S.canAutostart && tick('Démarrer avec Windows', auto, async v => { await api.autostart(v); setSetting({ askedAutostart: true }); })),
       h('h3', {}, 'Vos données'), h('p', { class: 'note' }, 'Tout reste sur cet ordinateur. Une copie est gardée chaque jour, pendant 30 jours.'),
       h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick() { close(); importFile(); } }, 'Importer un fichier'),
-        h('button', { type: 'button', class: 'btn', async onclick() { const p = await api.exportFile('Mon agenda.ics', toIcs(S.data.items, S.data.calendars)); if (p) { close(); toast('Agenda exporté'); } } }, 'Exporter pour Google, Outlook, iPhone'),
+        h('button', { type: 'button', class: 'btn', async onclick() { const p = await api.exportFile('TimeNote.ics', toIcs(S.data.items, S.data.calendars)); if (p) { close(); toast('Agenda exporté'); } } }, 'Exporter pour Google, Outlook, iPhone'),
         h('button', { type: 'button', class: 'btn', async onclick() { const p = await api.exportFile(`Sauvegarde agenda ${toDay(nowMs())}.json`, JSON.stringify(S.data, null, 1)); if (p) { close(); toast('Sauvegarde créée'); } } }, 'Créer une sauvegarde'), h('button', { type: 'button', class: 'btn', onclick: () => api.openFolder() }, 'Ouvrir le dossier')),
       h('h3', {}, 'Raccourcis clavier'), h('ul', { class: 'keys' }, kb('N', 'ajouter'), kb('A', "aujourd'hui"), kb('J S M L', 'changer de vue'), kb('← →', 'avancer, reculer'), kb('/', 'rechercher'), kb('Ctrl Z', 'annuler'), kb('Échap', 'fermer')))];
   });

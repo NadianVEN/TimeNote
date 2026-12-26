@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/banniere-sombre.png">
-    <img src="docs/banniere-clair.png" alt="Mon agenda : écrivez votre rendez-vous, il se range tout seul. Pour Windows, en français, sans internet et sans compte.">
+    <img src="docs/banniere-clair.png" alt="TimeNote : écrivez votre rendez-vous, il se range tout seul. Pour Windows, en français, sans internet et sans compte.">
   </picture>
 </h1>
 
@@ -63,12 +63,14 @@ Avec le lien, la semaine est écrite dans le lien lui-même, sans être stockée
 
 ## Installer
 
-**[Télécharger Mon agenda 1.0](https://github.com/NadianVEN/mon-agenda/releases/download/v1.0.0/Mon-agenda-1.0.0-windows.zip)** (146 Mo, pour Windows 10 ou 11 en 64 bits)
+**[Télécharger TimeNote 1.1](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-windows.zip)** (146 Mo, pour Windows 10 ou 11 en 64 bits)
 
 1. Clic droit sur le fichier téléchargé, puis « Extraire tout ».
-2. Ouvrez `Mon agenda`, puis `Application`, et double-cliquez sur `Mon agenda.exe`.
+2. Ouvrez `TimeNote`, puis `Application`, et double-cliquez sur `TimeNote.exe`.
 
 L'application n'est pas signée : Windows peut afficher « Windows a protégé votre ordinateur ». Pour l'ouvrir quand même, cliquez sur « Informations complémentaires », puis « Exécuter quand même ».
+
+Vous aviez « Mon agenda 1.0 » ? C'est la même application, sous son nouveau nom. Quittez l'ancienne (clic droit sur l'icône près de l'horloge), puis copiez son dossier `Données` dans le dossier `TimeNote`, à côté d'`Application`, avant d'ouvrir la nouvelle.
 
 Pour la fabriquer soi-même, avec [Node.js](https://nodejs.org) : `npm install`, puis `npm run build`.
 

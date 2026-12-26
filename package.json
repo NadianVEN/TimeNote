@@ -1,7 +1,7 @@
 {
-  "name": "mon-agenda",
-  "productName": "Mon agenda",
-  "version": "1.0.0",
+  "name": "timenote",
+  "productName": "TimeNote",
+  "version": "1.1.0",
   "description": "Agenda personnel hors ligne",
   "type": "module",
   "main": "main.js",

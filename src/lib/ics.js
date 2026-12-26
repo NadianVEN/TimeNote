@@ -15,7 +15,7 @@ function fold(line) {
 }
 
 export function toIcs(items, calendars) {
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mon agenda//FR', 'CALSCALE:GREGORIAN'];
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TimeNote//FR', 'CALSCALE:GREGORIAN'];
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   for (const i of items) {
     const kind = i.type === 'task' ? 'VTODO' : 'VEVENT';

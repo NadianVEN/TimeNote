@@ -5,6 +5,7 @@ import { dialog } from './editor.js';
 
 export const NEWS = [
   ['2026-12-26', [
+    ['TimeNote 1.1', "« Mon agenda » s'appelle maintenant TimeNote. Vos rendez-vous et vos réglages ne changent pas."],
     ['Partager une semaine', "Le bouton à côté des réglages prépare la semaine choisie en image, en mail ou en lien, avec ou sans les détails."],
     ['Huit thèmes', 'Clair, sombre, noir, océan, forêt, violet, rose et sable, à choisir dans les réglages. « Comme Windows » reste possible.'],
     ['Bouton MAJ', "Les nouveautés de l'application, réunies dans cette fenêtre."],

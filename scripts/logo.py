@@ -30,9 +30,9 @@ def mot(texte, x, base, corps, serre=-0.015):
     for ch in texte:
         g = cm[ord(ch)]; p = SVGPathPen(gs, ntos=n); gs[g].draw(TransformPen(p, (e, 0, 0, -e, x, base))); out.append(p.getCommands()); x += gs[g].width*e + serre*corps
     return ''.join(out), x
-NOM, fin = mot('Mon agenda', 276, 180, 150)
+NOM, fin = mot('TimeNote', 276, 180, 150)
 def ecrire(nom, vb, corps):
-    open(f'logo/final/{nom}.svg', 'w', encoding='utf8', newline='\n').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}"><title>Mon agenda</title>{corps}</svg>\n')
+    open(f'logo/final/{nom}.svg', 'w', encoding='utf8', newline='\n').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}"><title>TimeNote</title>{corps}</svg>\n')
 os.makedirs('logo/final', exist_ok=True)
 for suffixe, l, j, t in (('couleur', BLEU, ROUGE, '#1a2238'), ('fond-sombre', CLAIR, CORAIL, CLAIR), ('noir', '#000000', '#000000', '#000000'), ('blanc', CLAIR, CLAIR, CLAIR)):
     ecrire(f'symbole-{suffixe}', '0 0 256 256', f'<g transform="translate(1 -4)">{symbole(l, j)}</g>')
