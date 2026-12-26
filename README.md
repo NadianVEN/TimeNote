@@ -1,64 +1,111 @@
-<p align="center"><img src="logo/final/icone.png" width="96" alt=""></p>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/banniere-sombre.png">
+    <img src="docs/banniere-clair.png" alt="Mon agenda : écrivez votre rendez-vous, il se range tout seul. Pour Windows, en français, sans internet et sans compte.">
+  </picture>
+</h1>
 
-# Mon agenda
+<p align="center">
+  <a href="#écrire-et-cest-rangé">Ajout rapide</a> ·
+  <a href="#la-semaine-le-mois-dun-coup-dœil">Vues</a> ·
+  <a href="#les-horaires-de-travail-en-un-clic">Créneaux et heures</a> ·
+  <a href="#envoyer-sa-semaine">Partage</a> ·
+  <a href="#huit-thèmes">Thèmes</a> ·
+  <a href="#installer">Installer</a>
+</p>
 
-Un agenda pour Windows, en français, qui fonctionne sans internet et sans compte. Les rendez-vous restent sur l'ordinateur.
+## Écrire, et c'est rangé
 
-![La semaine dans Mon agenda](docs/apercu.png)
+« dentiste mardi 15h rappel 1h avant » : le jour, l'heure et le rappel sont compris tout seuls. Il reste à appuyer sur Entrée.
 
-## Ce qu'il fait
+<p align="center"><img src="docs/ajout.gif" width="840" alt="La phrase « dentiste 5 janvier 10h rappel 1h avant » est tapée, puis le rendez-vous apparaît dans la semaine"></p>
 
-- **Ajout rapide** : écrire « dentiste mardi 15h rappel 1h avant » suffit à créer le rendez-vous.
-- **Quatre vues** : jour, semaine, mois et liste, avec huit thèmes au choix (clair, sombre, noir, océan, forêt, violet, rose, sable) ou celui de Windows.
-- **Agendas séparés** (Perso, Travail, Famille, Santé…), avec 24 couleurs au choix.
-- **Créneaux** : les horaires habituels (« Boulot, 9 h à 14 h ») sont enregistrés une fois, puis posés sur un jour d'un clic.
-- **Heures** : total de la semaine et du mois pour les agendas choisis, avec une paie estimée si un tarif horaire est indiqué dans les réglages.
-- **Tâches** : avec une date, ou dans la liste « À faire, sans date ».
-- **Répétitions** : modifier une seule date, les suivantes ou toute la série.
-- **Partager une semaine** : en image (copiée ou enregistrée), par mail ou par un lien, avec tout ou seulement « Occupé ».
-- **MAJ** : le bouton en haut à droite liste les nouveautés (à compléter dans `src/nouveautes.js`).
-- **Rappels** : ils s'affichent même fenêtre fermée, tant que l'agenda tourne à côté de l'horloge.
-- **Import et export** au format `.ics` (Google, Outlook, iPhone).
-- **Sauvegarde automatique** chaque jour ; les 30 dernières sont gardées.
+## La semaine, le mois, d'un coup d'œil
 
-## Lancer le projet
+Quatre vues : jour, semaine, mois et liste. Chaque partie de la vie a son agenda (Perso, Travail, Famille, Santé…) et sa couleur, parmi 24.
 
-Il faut Windows et [Node.js](https://nodejs.org).
+<p align="center"><img src="docs/mois.png" width="840" alt="Le mois de janvier 2027, avec les rendez-vous de cinq agendas de couleurs différentes"></p>
+
+## Les horaires de travail en un clic
+
+Les horaires qui reviennent s'enregistrent une fois, par exemple « Matin, 9 h à 13 h ». Ensuite, un clic les pose sur un jour.
+
+L'agenda additionne les heures de la semaine et du mois. Avec un tarif horaire dans les réglages, il estime aussi la paie.
+
+<p align="center"><img src="docs/heures.png" width="268" alt="Le volet des créneaux et le total d'heures, avec la paie estimée"></p>
+
+## Envoyer sa semaine
+
+En image, par mail ou par un lien qui s'ouvre sur un téléphone, sans rien installer. On choisit les agendas à montrer, et une case remplace les titres et les lieux par « Occupé ».
+
+<p align="center"><img src="docs/partage.png" width="840" alt="La fenêtre de partage, et la même semaine ouverte par un lien sur un téléphone"></p>
+
+## Huit thèmes
+
+Clair, sombre, noir, océan, forêt, violet, rose ou sable. L'agenda peut aussi suivre le thème de Windows.
+
+<p align="center"><img src="docs/themes.png" width="840" alt="La même semaine découpée en huit bandes, une par thème"></p>
+
+## Et aussi
+
+- **Rappels** : ils s'affichent même fenêtre fermée, tant que l'agenda tourne à côté de l'horloge.
+- **Répétitions** : on modifie une seule date, les suivantes ou toute la série.
+- **Tâches** : avec une date, ou dans la liste « À faire, sans date ».
+- **Google, Outlook, iPhone** : import et export au format `.ics`.
+- **Sauvegarde** : une par jour, automatique ; les 30 dernières sont gardées.
+- **Nouveautés** : le bouton « MAJ », en haut à droite, liste ce qui a changé.
+
+## Vos rendez-vous restent chez vous
+
+Pas de compte, pas de publicité. Les rendez-vous sont enregistrés sur l'ordinateur, dans le dossier `Données`, à côté du programme. Rien ne part sans vous : une semaine n'est partagée que si vous l'envoyez.
+
+Avec le lien, la semaine est écrite dans le lien lui-même, sans être stockée en ligne. Toute personne qui a le lien peut donc la lire.
+
+## Installer
+
+L'application se fabrique depuis ce dépôt. Il faut Windows et [Node.js](https://nodejs.org).
 
 ```
 npm install
-npm start
-```
-
-## Fabriquer l'application
-
-```
 npm run build
 ```
 
-Le résultat est dans `dist/Mon agenda-win32-x64`. Les rendez-vous sont enregistrés dans un dossier `Données`, créé à côté du dossier du programme.
+Le programme se trouve ensuite dans `dist/Mon agenda-win32-x64`. Pour l'essayer sans le fabriquer : `npm start`.
 
-## Tester
+<details>
+<summary><b>Pour les développeurs</b> : tests et organisation</summary>
+
+### Tester
 
 ```
 npm test
+```
+
+Les essais suivants ouvrent la vraie application sur des données inventées. `partage.mjs` demande de lancer `npm run page` avant.
+
+```
 node test/interface.mjs <dossier temporaire>
 node test/creneaux.mjs <dossier temporaire>
 node test/rappels.mjs <dossier temporaire>
 node test/couleurs.mjs <dossier temporaire>
+node test/partage.mjs <dossier temporaire>
 ```
 
-Les trois derniers ouvrent la vraie application sur des données d'essai.
-
-## Organisation
+### Organisation
 
 | Dossier | Contenu |
 |---|---|
 | `main.js`, `preload.cjs` | Fenêtre, rappels, enregistrement des données |
-| `src/` | Interface ; `src/lib/` contient les dates, les répétitions et l'import |
+| `src/` | Interface ; `src/lib/` contient les dates, les répétitions, l'import et le partage |
+| `src/nouveautes.js` | Liste affichée par le bouton « MAJ » |
+| `page/` | Page qui ouvre les liens de partage |
 | `logo/` | Logo et pistes |
-| `docs/` | Image de cette page |
-| `scripts/` | Fabrication de l'application et de l'icône |
+| `docs/` | Images de cette page |
+| `scripts/` | Fabrication de l'application, de l'icône et de la page de partage |
 | `test/` | Tests |
 
-Police : [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), licence SIL OFL 1.1 (`src/fonts/LICENSE`).
+</details>
+
+---
+
+Police : [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), licence SIL OFL 1.1 (`src/fonts/LICENSE`).
