@@ -39,7 +39,7 @@ check('alarme réglée', sh('dumpsys alarm').includes(PKG + '/.Recepteur') || sh
 const closed = async () => { sh('input keyevent HOME'); await sleep(1500); return until(() => { const id = sh(`pidof ${PKG} || true`); if (id) sh('kill -9 ' + id); return !id; }, 10); }; // comme Android quand il manque de mémoire
 check('application fermée', await closed()); await clock('2027-03-11T08:29:50');
 check("rien avant l'heure", !/appeler Paul/i.test(notes())); check('rappel annoncé, application fermée', await until(() => /appeler Paul/i.test(notes()), 40), notes());
-shade(true); await sleep(2000); shot('3-rappel'); check('texte du rappel', /Aujourd.hui à 09:00/.test(notes()), notes().slice(0, 1500));
+shade(true); check('rappel visible à l’écran', await until(() => /appeler Paul/i.test(screen()), 15)); await sleep(1000); shot('3-rappel'); check('texte du rappel', /Aujourd.hui à 09:00/.test(notes()), notes().slice(0, 1500));
 let xml = screen(); if (!spot(xml, /^10 min$/i)) { await press(/^(Expand|Développer)/i, 5); }
 check('« 10 min »', await press(/^10 min$/i)); await sleep(1500); check('rappel retiré', !/appeler Paul/i.test(notes())); shade(false);
 await clock('2027-03-11T08:41:30'); check('rappel revenu 10 min après', await until(() => /appeler Paul/i.test(notes()), 40), notes());
