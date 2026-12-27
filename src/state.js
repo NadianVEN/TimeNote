@@ -38,7 +38,7 @@ export function toast(text, action, fn, ms = 7000) {
 }
 export async function save() {
   try { await api.save(S.data); }
-  catch { toast("L'enregistrement a échoué. Vérifiez que le disque n'est pas plein.", 'Réessayer', save, 0); }
+  catch { toast("L'enregistrement a échoué. Vérifiez qu'il reste de la place.", 'Réessayer', save, 0); }
 }
 const snap = () => ({ items: S.data.items, calendars: S.data.calendars, templates: S.data.templates });
 export function commit(label, patch) {

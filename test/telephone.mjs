@@ -1,0 +1,90 @@
+// Essais de la version téléphone dans Chrome, en taille iPhone et au doigt. Usage : npm run iphone, puis node test/telephone.mjs <dossier temporaire>
+import { chromium } from 'playwright-core'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const out = process.argv[2]; if (!out) throw new Error('dossier temporaire ?'); fs.mkdirSync(out, { recursive: true });
+let ok = 0, ko = 0; const check = (t, v, x = '') => { v ? ok++ : ko++; if (!v) console.log('✘', t, x); };
+const root = path.resolve('dist/iphone'), TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
+const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/^\/TimeNote\//, '') || 'index.html'); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f).slice(1)] || 'text/plain' }); r.end(b); }); });
+await new Promise(r => server.listen(0, '127.0.0.1', r)); const URL0 = `http://127.0.0.1:${server.address().port}/TimeNote/`;
+const browser = await chromium.launch({ channel: 'chrome' });
+async function open(ctx, init) {
+  const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  if (init) await page.addInitScript(init); await page.goto(URL0); await page.waitForTimeout(600); return { page, errors };
+}
+const phone = o => browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris', ...o });
+const stored = page => page.evaluate(() => new Promise(ok => { const r = indexedDB.open('timenote'); r.onsuccess = () => { const q = r.result.transaction('agenda').objectStore('agenda').get('agenda'); q.onsuccess = () => ok(q.result && JSON.parse(q.result)); }; }));
+const pad = n => String(n).padStart(2, '0'), day = (n = 0) => { const d = new Date(Date.now() + n * 864e5); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const shot = (page, n) => page.screenshot({ path: path.join(out, n + '.png') });
+const over = page => page.evaluate(() => { const w = innerWidth; return [document.documentElement.scrollWidth > w, ...[...document.querySelectorAll('header *, dialog[open] *, #toast.on')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 1 || r.left < -1) && !e.closest('.chips, .seg'); }).slice(0, 3).map(e => e.outerHTML.slice(0, 90))].filter(Boolean); });
+
+/* ---------- Page iPhone ---------- */
+{
+  const ctx = await phone(), { page, errors } = await open(ctx);
+  check('bandeau installation absent hors iPhone', await page.locator('#notice').isHidden());
+  await page.locator('#q').tap(); await page.keyboard.type(`dentiste demain 15h`); await page.waitForTimeout(200); await shot(page, 'ajout'); check('ajout : rien ne dépasse', !(await over(page)).length, await over(page));
+  await page.locator('#hintbox button[type=submit]').tap(); await page.waitForTimeout(300);
+  check('ajout rangé', (await stored(page)).items.some(i => i.title.toLowerCase() === 'dentiste')); await shot(page, 'semaine'); check('semaine : rien ne dépasse', !(await over(page)).length, await over(page));
+  await page.reload(); await page.waitForTimeout(600); check('retrouvé après fermeture', (await page.locator('.ev', { hasText: /dentiste/i }).count()) > 0);
+  // appui dans la grille = créer ; glisser = défiler
+  const col = await page.locator('.col').first().boundingBox(), sc = await page.locator('.tg-scroll').boundingBox(), y = sc.y + sc.height * .6;
+  const cdp = await ctx.newCDPSession(page), top0 = await page.evaluate(() => document.querySelector('.tg-scroll').scrollTop);
+  const finger = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: col.x + 20, y }] : [] });
+  await finger('touchStart', y); for (let k = 10; k <= 200; k += 10) { await finger('touchMove', y - k); await page.waitForTimeout(8); } await finger('touchEnd'); await page.waitForTimeout(400);
+  check('glisser fait défiler', await page.evaluate(() => document.querySelector('.tg-scroll').scrollTop) > top0); check('glisser ne crée rien', !(await page.locator('dialog[open]').count()));
+  await page.touchscreen.tap(col.x + col.width / 2, y); await page.waitForTimeout(300);
+  check("un appui ouvre l'éditeur, une seule fois", await page.locator('dialog[open]').count() === 1); await shot(page, 'editeur'); check('éditeur : rien ne dépasse', !(await over(page)).length, await over(page));
+  check('champs à 16 px', await page.evaluate(() => [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]), select, textarea')].every(e => parseFloat(getComputedStyle(e).fontSize) >= 16)));
+  check('retour ferme la fenêtre', await page.evaluate(() => retour()) && !(await page.locator('dialog[open]').count()));
+  await page.locator('#toggle').tap(); await page.waitForTimeout(200); await shot(page, 'volet'); check('volet ouvert', await page.locator('#side').isVisible());
+  check('retour ferme le volet', await page.evaluate(() => retour()) && await page.locator('#side').isHidden()); check('retour sans rien à fermer', !(await page.evaluate(() => retour())));
+  for (const v of ['Jour', 'Mois', 'Liste', 'Semaine']) { await page.locator('#views button', { hasText: v }).tap(); await page.waitForTimeout(250); await shot(page, 'vue-' + v.toLowerCase()); check(v + ' : rien ne dépasse', !(await over(page)).length, await over(page)); }
+  await page.locator('#settings').tap(); await page.waitForTimeout(250); await shot(page, 'reglages'); const text = await page.locator('dialog[open]').innerText();
+  check('réglages pour téléphone', /ce téléphone/.test(text) && /Comme le téléphone/.test(text) && !/Raccourcis|Ouvrir le dossier|Windows/.test(text)); check('réglages : rien ne dépasse', !(await over(page)).length, await over(page));
+  await page.locator('dialog .themes button', { hasText: 'Océan' }).tap(); check('couleur du haut suit le thème', await page.evaluate(() => document.querySelector('meta[name=theme-color]').content) === '#0b2733'); await page.locator('dialog .themes button', { hasText: 'Comme' }).tap();
+  // export puis import (le partage du système n'existe pas ici : téléchargement)
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => { navigator.canShare = undefined; [...document.querySelectorAll('dialog button')].find(b => /sauvegarde/.test(b.textContent)).click(); })]);
+  const save = path.join(out, 'sauvegarde.json'); await dl.saveAs(save); check('sauvegarde complète', JSON.parse(fs.readFileSync(save, 'utf8')).items.length === 1);
+  await page.waitForTimeout(200); await page.locator('#settings').tap(); const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('dialog button', { hasText: 'Importer' }).tap()]); await fc.setFiles(save); await page.waitForTimeout(300);
+  check('import demande avant de remplacer', /Remplacer/.test(await page.locator('dialog[open]').innerText())); await page.locator('dialog[open] button', { hasText: 'Remplacer' }).tap(); await page.waitForTimeout(200); check('import fait', (await stored(page)).items.length === 1);
+  // partage
+  await page.locator('#share').tap(); await page.waitForTimeout(300); await shot(page, 'partage'); check('partage : rien ne dépasse', !(await over(page)).length, await over(page));
+  await page.evaluate(() => { window.sent = []; navigator.canShare = () => true; navigator.share = async x => { sent.push(x.files ? x.files[0].name + ' ' + x.files[0].type + ' ' + x.files[0].size : x.text); }; });
+  for (const b of ["Envoyer l'image", 'Envoyer le texte', 'Envoyer le lien']) { await page.locator('dialog button', { hasText: b }).tap(); await page.waitForTimeout(200); }
+  const sent = await page.evaluate(() => sent); check('envois', sent.length === 3 && /\.png image\/png \d{4,}/.test(sent[0]) && /semaine/i.test(sent[1]) && sent[2].startsWith('https://nadianven.github.io/semaine/#'), JSON.stringify(sent).slice(0, 300)); await page.evaluate(() => retour());
+  // rappel à l'écran
+  await page.evaluate(async () => { const d = new Date(Date.now() - 3 * 60000), p = n => String(n).padStart(2, '0'), t = x => `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; const s = JSON.parse(await new Promise(ok => { const r = indexedDB.open('timenote'); r.onsuccess = () => { const q = r.result.transaction('agenda').objectStore('agenda').get('agenda'); q.onsuccess = () => ok(q.result); }; })); s.items.push({ ...s.items[0], id: 'r1', uid: 'r1', title: 'Pain', start: t(d), end: t(new Date(+d + 36e5)), reminders: [0] }); await agenda.save(s); localStorage.setItem('rappels', String(+localStorage.getItem('rappels') - 36e5)); });
+  await page.reload(); await page.waitForTimeout(700); check('rappel manqué montré', /Rappel : Pain/.test(await page.locator('#toast').innerText())); await shot(page, 'rappel');
+  // agenda abîmé : dernière copie
+  await page.evaluate(() => new Promise(ok => { const r = indexedDB.open('timenote'); r.onsuccess = () => { const s = r.result.transaction('agenda', 'readwrite').objectStore('agenda'), q = s.get('agenda'); q.onsuccess = () => { s.put(q.result, 'copie-2026-01-01'); s.put('{abîmé', 'agenda').onsuccess = ok; }; }; }));
+  await page.evaluate(() => new Promise(ok => { const r = indexedDB.open('timenote'); r.onsuccess = () => { const s = r.result.transaction('agenda', 'readwrite').objectStore('agenda'); s.getAllKeys().onsuccess = e => { for (const k of e.target.result) if (k > 'copie-2026-01-01') s.delete(k); ok(); }; }; }));
+  await page.reload(); await page.waitForTimeout(600); check('agenda abîmé : copie reprise', await page.evaluate(async () => (await agenda.load()).items.length) === 2);
+  // sans réseau
+  await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForTimeout(400); await ctx.setOffline(true); server.closeAllConnections(); await page.reload(); await page.waitForTimeout(700);
+  check("s'ouvre sans réseau", await page.locator('#title').innerText() !== '' && (await page.locator('.col, .mc, .row').count()) > 0); check('aucune erreur', !errors.length, errors.join('\n')); await ctx.close();
+}
+{ // Safari, page pas encore installée ; petit écran ; thème sombre
+  const ctx = await phone({ viewport: { width: 320, height: 568 }, colorScheme: 'dark' }), { page, errors } = await open(ctx, () => Object.defineProperty(navigator, 'standalone', { value: false }));
+  check('invite à installer', /Sur l'écran d'accueil/.test(await page.locator('#notice').innerText())); await shot(page, 'petit'); check('petit écran : rien ne dépasse', !(await over(page)).length, await over(page)); check('sombre', await page.evaluate(() => document.querySelector('meta[name=theme-color]').content) === '#151922');
+  await page.locator('#notice button').tap(); check('invite refermée', await page.locator('#notice').isHidden()); check('aucune erreur (petit)', !errors.length, errors.join('\n')); await ctx.close();
+}
+
+/* ---------- Android : le pont Java est imité ---------- */
+{
+  const fake = () => { const log = window.log = [], q = window.queue = []; window.Pont = { bloque: () => !!window.coupe, autoriser: () => log.push(['autoriser']), lire: () => localStorage.a || '', ecrire: t => { localStorage.a = t; return true; }, planifier: t => { log.push(['plan', JSON.parse(t)]); }, evenements: () => JSON.stringify(q.splice(0)), enregistrer: (n, m, b) => { log.push(['file', n, m, b.length]); q.push({ type: 'file', ok: true }); setTimeout(() => pont(), 50); }, partager: (n, b) => log.push(['share', n, b.length]), partagerTexte: t => log.push(['text', t]), copier: t => log.push(['copy', t]), couleur: (c, d) => log.push(['color', c, d]) }; };
+  const ctx = await phone({ viewport: { width: 412, height: 915 } }), { page, errors } = await open(ctx, fake);
+  await page.locator('#q').tap(); await page.keyboard.type('tâche appeler Paul demain 9h rappel 30 min avant'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  const plan = await page.evaluate(() => log.filter(x => x[0] === 'plan').pop()[1]), r = plan.list[0]; check('rappel transmis à Android', r && r.start - r.at === 18e5 && new Date(r.at).toISOString().startsWith(day(1) + 'T08:30') && r.task, JSON.stringify(plan));
+  await page.evaluate(r => { queue.push({ type: 'done', id: r.id, key: r.key }); pont(); }, r); await page.waitForTimeout(200); check('« Fait » depuis le rappel', await page.evaluate(() => JSON.parse(localStorage.a).items[0].done === true && log.filter(x => x[0] === 'plan').pop()[1].list.length === 0));
+  await page.evaluate(r => { queue.push({ type: 'open', id: r.id, key: r.key }); pont(); }, r); await page.waitForTimeout(300); check('toucher le rappel ouvre la fiche', await page.locator('dialog[open]').count() === 1); await page.evaluate(() => retour());
+  await page.locator('#settings').tap(); await page.locator('dialog button', { hasText: 'Exporter' }).tap(); await page.waitForTimeout(300); check('export par Android', await page.evaluate(() => log.some(x => x[0] === 'file' && x[1] === 'TimeNote.ics' && x[2] === 'text/calendar')) && /exporté/.test(await page.locator('#toast').innerText()));
+  await page.locator('#share').tap(); await page.locator('dialog button', { hasText: "Envoyer l'image" }).tap(); await page.waitForTimeout(200); check('image envoyée par Android', await page.evaluate(() => log.some(x => x[0] === 'share' && x[2] > 5000)));
+  await page.evaluate(() => { retour(); window.coupe = true; }); await page.locator('#settings').tap(); await page.locator('dialog button', { hasText: 'Autoriser les rappels' }).tap(); await page.waitForTimeout(200); check('rappels coupés : bouton pour les autoriser', await page.evaluate(() => log.some(x => x[0] === 'autoriser')));
+  // Un créneau posé au doigt ne doit pas ouvrir en plus la fiche d'un nouveau rendez-vous
+  await page.evaluate(() => { const d = JSON.parse(localStorage.a); d.templates = [{ id: 'm', title: 'Matin', from: '09:00', to: '12:00', cal: d.calendars[0].id, place: '' }]; localStorage.a = JSON.stringify(d); }); await page.reload(); await page.waitForTimeout(500);
+  if (!await page.locator('.shift').first().isVisible()) { await page.locator('#toggle').tap(); await page.waitForTimeout(300); }
+  await page.locator('.shift').first().tap(); await page.waitForTimeout(400); { const b = await page.locator('.tg-scroll').boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 3); } await page.waitForTimeout(400);
+  check('créneau posé au doigt, sans autre fenêtre', await page.evaluate(() => JSON.parse(localStorage.a).items.filter(i => i.title === 'Matin').length === 1) && !await page.locator('dialog[open]').count(), await page.evaluate(() => localStorage.a.slice(0, 600)));
+  const java = fs.readFileSync(new URL('../android/java/io/github/nadianven/timenote/Ecran.java', import.meta.url), 'utf8'), js = fs.readFileSync(new URL('../src/telephone.js', import.meta.url), 'utf8');
+  const absent = [...new Set([...js.matchAll(/\bP\.(\w+)\(/g)].map(m => m[1]))].filter(n => !new RegExp('@JavascriptInterface public \\w+ ' + n + '\\(').test(java)); check('chaque appel de la page existe en Java', !absent.length, absent.join());
+  check('aucune erreur (Android)', !errors.length, errors.join('\n')); await ctx.close();
+}
+await browser.close(); server.close(); console.log(`${ok} réussis, ${ko} ratés`); process.exit(ko ? 1 : 0);

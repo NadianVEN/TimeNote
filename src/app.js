@@ -26,7 +26,7 @@ function heading() {
   return [m1 === m2 ? cap(MOIS[m1]) + ' ' + y1 : `${cap(MOIS[m1])}${y1 !== y2 ? ' ' + y1 : ''} – ${MOIS[m2]} ${y2}`, 'semaine ' + weekNumber(d[0])];
 }
 S.render = () => {
-  document.documentElement.dataset.theme = S.data.settings.theme;
+  document.documentElement.dataset.theme = S.data.settings.theme; if (api.phone) api.theme(S.data.settings.theme);
   renderShifts();
   const [t, s] = heading(); $('title').textContent = t; $('sub').textContent = s; document.title = 'TimeNote';
   for (const b of $('views').children) b.setAttribute('aria-pressed', String(!S.ui.query && b.dataset.v === S.ui.view));
@@ -47,14 +47,20 @@ function renderSide() {
     h('button', { type: 'button', class: 'calrow' + (c.hidden ? ' off' : ''), role: 'checkbox', 'aria-checked': String(!c.hidden), onclick() { S.data = { ...S.data, calendars: S.data.calendars.map(x => x.id === c.id ? { ...x, hidden: !x.hidden } : x) }; save(); S.render(); } }, h('i', { class: 'box' }, icon('check')), h('span', {}, c.name)),
     h('button', { type: 'button', class: 'ib', 'aria-label': `Modifier l'agenda ${c.name}`, title: 'Modifier', onclick: () => editCal(c) }, icon('pen')))));
   const mk = i => ({ item: i, key: '', start: 0, end: 0, done: i.done }), notes = visible().filter(i => !i.start), todo = notes.filter(i => !i.done), done = notes.filter(i => i.done), late = overdue();
-  const row = o => { const li = h('li', { class: 'trow' + (o.done ? ' done' : ''), style: { '--c': COLORS[S.data.calendars.find(c => c.id === o.item.cal).color] }, title: o.item.start ? '' : "Glissez cette tâche dans l'agenda pour lui donner une date" }, check(o), h('button', { type: 'button', onclick: () => openEditor(o) }, h('span', {}, o.item.title), o.item.start && h('small', {}, fmtDay(o.start, { today })))); if (!o.done) li.addEventListener('pointerdown', e => startDrag(e, o, 'side')); return li; };
+  const row = o => { const li = h('li', { class: 'trow' + (o.done ? ' done' : ''), style: { '--c': COLORS[S.data.calendars.find(c => c.id === o.item.cal).color] }, title: o.item.start ? '' : api.phone ? '' : "Glissez cette tâche dans l'agenda pour lui donner une date" }, check(o), h('button', { type: 'button', onclick: () => openEditor(o) }, h('span', {}, o.item.title), o.item.start && h('small', {}, fmtDay(o.start, { today })))); if (!o.done) li.addEventListener('pointerdown', e => startDrag(e, o, 'side')); return li; };
   const open = $('todos').querySelector('details')?.open;
-  $('todos').replaceChildren(...[h('ul', {}, todo.map(i => row(mk(i)))), !todo.length && h('p', { class: 'note' }, 'Les idées notées ici restent sous la main. Glissez-en une dans l\'agenda pour la planifier.'),
+  $('todos').replaceChildren(...[h('ul', {}, todo.map(i => row(mk(i)))), !todo.length && h('p', { class: 'note' }, 'Les idées notées ici restent sous la main. ' + (api.phone ? 'Touchez-en une pour lui donner une date.' : "Glissez-en une dans l'agenda pour la planifier.")),
     late.length && h('div', { class: 'late' }, h('h3', {}, `En retard (${late.length})`), h('ul', {}, late.map(row))),
     done.length && h('details', { open: !!open }, h('summary', {}, plural(done.length, 'terminée')), h('ul', {}, done.map(i => row(mk(i)))))].filter(Boolean));
 }
 const OS = api.linux ? "l'ordinateur" : 'Windows';
 function renderNotice() {
+  if (api.phone) { // page web ouverte dans Safari : elle ne s'installe pas toute seule
+    const n = $('notice'); n.hidden = !api.install || S.ui.noInstall;
+    if (!n.hidden) n.replaceChildren(h('p', {}, h('b', {}, 'Installez TimeNote avant de vous en servir. '), "Touchez le bouton Partager de Safari, puis « Sur l'écran d'accueil ». Ouvrez-le ensuite depuis son icône : ce que vous notez ici n'y serait pas."),
+      h('button', { type: 'button', class: 'btn', onclick() { S.ui.noInstall = true; S.render(); } }, 'Juste essayer'));
+    return;
+  }
   const n = $('notice'); n.hidden = S.data.settings.askedAutostart || !S.canAutostart;
   if (!n.hidden) n.replaceChildren(h('p', {}, h('b', {}, "Recevoir les rappels même sans ouvrir l'agenda ? "), "Il peut démarrer avec " + OS + ", discrètement" + (api.linux ? '.' : ", à côté de l'horloge.")),
     h('button', { type: 'button', class: 'btn', onclick: () => setSetting({ askedAutostart: true }) }, 'Non merci'), h('button', { type: 'button', class: 'btn primary', async onclick() { const ok = await api.autostart(true); setSetting({ askedAutostart: true }); toast(ok ? `C'est fait : l'agenda démarrera avec ${OS}.` : (api.linux ? 'Le système' : 'Windows') + " a refusé. Vous pouvez réessayer dans les réglages."); } }, 'Oui, démarrer avec ' + OS));
@@ -94,7 +100,7 @@ function hintbox() {
   box.replaceChildren(h('div', { class: 'pv', style: { '--c': COLORS[cal.color] } }, h('i', { class: 'dot' }), h('div', {}, h('b', {}, i.title || 'Sans titre'), h('p', {}, cap(whenText(i))),
     h('p', { class: 'note' }, [i.type === 'task' ? 'Tâche' : 'Événement', cal.name, i.place, i.rrule && describeRule(i.rrule, s), i.reminders.length && 'rappel ' + i.reminders.map(r => describeReminder(r, i.allDay)).join(' et ')].filter(Boolean).join(', ')),
     clash.length > 0 && h('p', { class: 'warn' }, `En même temps que : ${clash.slice(0, 3).map(o => `${o.item.title} (${fmtTime(o.start)})`).join(', ')}`))),
-    h('div', { class: 'foot' }, h('span', { class: 'note grow' }, 'Entrée pour ajouter'), h('button', { type: 'button', class: 'btn', onpointerdown: x => x.preventDefault(), onclick: details }, 'Compléter'), h('button', { type: 'submit', class: 'btn primary', onpointerdown: x => x.preventDefault() }, 'Ajouter')));
+    h('div', { class: 'foot' }, h('span', { class: 'note grow' }, api.phone ? '' : 'Entrée pour ajouter'), h('button', { type: 'button', class: 'btn', onpointerdown: x => x.preventDefault(), onclick: details }, 'Compléter'), h('button', { type: 'submit', class: 'btn primary', onpointerdown: x => x.preventDefault() }, 'Ajouter')));
 }
 function details() { const i = read(); q.value = ''; q.blur(); hintbox(); openEditor(null, i); }
 q.oninput = q.onfocus = hintbox; q.onblur = () => setTimeout(hintbox);
@@ -146,7 +152,7 @@ async function settings() {
     const tick = (label, on, fn) => { const i = h('input', { type: 'checkbox', checked: on, onchange: () => fn(i.checked) }); return h('label', { class: 'tick' }, i, label); }, line = (t, ...c) => h('div', { class: 'line' }, h('span', {}, t), h('div', {}, ...c));
     const rate = h('input', { type: 'number', min: 0, max: 9999, step: '0.01', class: 'rate', 'aria-label': 'Tarif horaire', placeholder: 'Aucun', value: s().rate || '', onchange() { const v = Math.round(parseFloat(rate.value) * 100) / 100; setSetting({ rate: v > 0 && v < 10000 ? v : 0 }); rate.value = s().rate || ''; } });
     const themes = h('div', { class: 'themes', role: 'radiogroup', 'aria-label': 'Thème' }), mark = () => { for (const b of themes.children) b.setAttribute('aria-checked', String(b.dataset.k === s().theme)); };
-    themes.append(...[['auto', api.linux ? 'Comme le système' : 'Comme Windows', 'light', 'dark'], ...Object.entries(THEMES).map(([k, [name]]) => [k, name, k, k])].map(([k, name, a, b]) => h('button', { type: 'button', role: 'radio', 'data-k': k, onclick() { setSetting({ theme: k }); api.theme(k); mark(); } }, h('div', { class: 'demo' }, h('span', { 'data-theme': a }, h('i', {})), h('span', { 'data-theme': b }, h('i', {}))), name))); mark();
+    themes.append(...[['auto', api.phone ? 'Comme le téléphone' : api.linux ? 'Comme le système' : 'Comme Windows', 'light', 'dark'], ...Object.entries(THEMES).map(([k, [name]]) => [k, name, k, k])].map(([k, name, a, b]) => h('button', { type: 'button', role: 'radio', 'data-k': k, onclick() { setSetting({ theme: k }); api.theme(k); mark(); } }, h('div', { class: 'demo' }, h('span', { 'data-theme': a }, h('i', {})), h('span', { 'data-theme': b }, h('i', {}))), name))); mark();
     const kb = (k, t) => h('li', {}, h('kbd', {}, k), t);
     return [h('div', { class: 'sh' }, h('h2', {}, 'Réglages'), h('button', { type: 'button', class: 'ib', 'aria-label': 'Fermer', autofocus: true, onclick: () => close() }, icon('close'))), h('div', { class: 'ed-body' },
       h('h3', {}, 'Thème'), themes,
@@ -155,11 +161,12 @@ async function settings() {
       line('Tarif horaire, pour estimer la paie', rate, ' € de l\'heure'),
       h('div', { class: 'ticks' }, tick('Son des rappels', s().sound, v => setSetting({ sound: v })), tick('Jours fériés', s().holidays, v => setSetting({ holidays: v })), tick("Tâches datées dans l'agenda", s().tasks, v => setSetting({ tasks: v })),
         S.canAutostart && tick('Démarrer avec ' + OS, auto, async v => { await api.autostart(v); setSetting({ askedAutostart: true }); })),
-      h('h3', {}, 'Vos données'), h('p', { class: 'note' }, 'Tout reste sur cet ordinateur. Une copie est gardée chaque jour, pendant 30 jours.'),
+      api.blocked?.() && h('p', { class: 'note' }, 'Les notifications de TimeNote sont coupées sur ce téléphone : les rappels ne peuvent pas sonner.'), api.blocked?.() && h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick() { close(); api.allow(); } }, 'Autoriser les rappels')),
+      h('h3', {}, 'Vos données'), h('p', { class: 'note' }, `Tout reste sur ${api.phone ? 'ce téléphone' : 'cet ordinateur'}. Une copie est gardée chaque jour, pendant 30 jours.${api.phone ? " Pour passer votre agenda d'un appareil à l'autre : « Créer une sauvegarde » sur le premier, « Importer un fichier » sur le second." : ''}`), api.phone && !api.android && h('p', { class: 'note' }, "Ici, les rappels s'affichent quand TimeNote est ouvert. Pour être prévenu à tout moment, exportez l'agenda et ouvrez-le avec Calendrier."),
       h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick() { close(); importFile(); } }, 'Importer un fichier'),
         h('button', { type: 'button', class: 'btn', async onclick() { const p = await api.exportFile('TimeNote.ics', toIcs(S.data.items, S.data.calendars)); if (p) { close(); toast('Agenda exporté'); } } }, 'Exporter pour Google, Outlook, iPhone'),
-        h('button', { type: 'button', class: 'btn', async onclick() { const p = await api.exportFile(`Sauvegarde agenda ${toDay(nowMs())}.json`, JSON.stringify(S.data, null, 1)); if (p) { close(); toast('Sauvegarde créée'); } } }, 'Créer une sauvegarde'), h('button', { type: 'button', class: 'btn', onclick: () => api.openFolder() }, 'Ouvrir le dossier')),
-      h('h3', {}, 'Raccourcis clavier'), h('ul', { class: 'keys' }, kb('N', 'ajouter'), kb('A', "aujourd'hui"), kb('J S M L', 'changer de vue'), kb('← →', 'avancer, reculer'), kb('/', 'rechercher'), kb('Ctrl Z', 'annuler'), kb('Échap', 'fermer')))];
+        h('button', { type: 'button', class: 'btn', async onclick() { const p = await api.exportFile(`Sauvegarde agenda ${toDay(nowMs())}.json`, JSON.stringify(S.data, null, 1)); if (p) { close(); toast('Sauvegarde créée'); } } }, 'Créer une sauvegarde'), !api.phone && h('button', { type: 'button', class: 'btn', onclick: () => api.openFolder() }, 'Ouvrir le dossier')),
+      !api.phone && h('h3', {}, 'Raccourcis clavier'), !api.phone && h('ul', { class: 'keys' }, kb('N', 'ajouter'), kb('A', "aujourd'hui"), kb('J S M L', 'changer de vue'), kb('← →', 'avancer, reculer'), kb('/', 'rechercher'), kb('Ctrl Z', 'annuler'), kb('Échap', 'fermer')))];
   });
 }
 $('settings').onclick = settings;
@@ -185,6 +192,13 @@ let rz, w0 = 0, h0 = 0;
 new ResizeObserver(([e]) => { const { width: w, height: k } = e.contentRect; if (w === w0 && k === h0) return; w0 = w; h0 = k; clearTimeout(rz); rz = setTimeout(() => S.render(), 60); }).observe($('main'));
 api.on('changed', d => { S.data = clean(d); S.undo = []; S.redo = []; S.render(); });
 api.on('add', () => q.focus());
+api.on('remind', list => { const [o] = list; toast('Rappel : ' + list.slice(0, 3).map(x => x.item.title + (x.item.allDay ? '' : ', ' + fmtTime(x.start))).join(' ; ') + (list.length > 3 ? '…' : ''), 'Voir', () => { goDay(o.start); if (!document.querySelector('dialog[open]')) openEditor(o); }, 0); });
+// Touche retour du téléphone : ferme ce qui est ouvert, sinon répond non et l'application passe à l'arrière-plan.
+window.retour = () => {
+  const d = [...document.querySelectorAll('dialog[open]')].pop(); if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); return true; }
+  if (stopStamp()) return true; if (document.body.classList.contains('sideopen')) { closeSide(); return true; }
+  if (S.ui.query) { clearSearch(); S.render(); return true; } return false;
+};
 api.on('open', ({ id, key }) => { const i = S.data.items.find(x => x.id === id); if (!i) return; const o = i.start && occurrences(i, toMs(key), toMs(key) + DAY).find(x => x.key === key); if (o) { goDay(o.start); if (!document.querySelector('dialog[open]')) openEditor(o); } });
 S.canAutostart = await api.canAutostart();
 S.render(); await document.fonts.ready; api.ready();

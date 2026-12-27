@@ -7,7 +7,7 @@ import { encodeWeek, weekText, weekTitle } from './lib/partage.js';
 import { columns, isBar, lanes, range } from './views.js';
 import { dialog } from './editor.js';
 
-const PX = 2, W = 1400, G = 58, PAD = 20, HH = 46, HEAD = 78, UI = '"Segoe UI Variable Text", "Segoe UI", sans-serif', TITLE = 'Bricolage, "Segoe UI", sans-serif';
+const PX = 2, W = 1400, G = 58, PAD = 20, HH = 46, HEAD = 78, UI = '"Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif', TITLE = 'Bricolage, "Segoe UI", sans-serif';
 const css = (props, get, cls = '') => { const e = h('div', { class: cls, style: { ...props, position: 'absolute', visibility: 'hidden' } }); document.body.append(e); const c = get(getComputedStyle(e)); e.remove(); return c; };
 const theme = k => css({ color: `var(--${k})` }, c => c.color);
 
@@ -74,9 +74,13 @@ export async function openShare() {
       h('div', { class: 'pick' }, step(-1, 'prev', 'Semaine précédente'), title, step(1, 'next', 'Semaine suivante')), canvas,
       S.data.calendars.length > 1 && h('div', { class: 'chips' }, S.data.calendars.map(c => { const b = h('button', { type: 'button', class: 'chip', style: { '--c': COLORS[c.color] }, role: 'checkbox', 'aria-checked': String(on.has(c.id)), onclick() { on.has(c.id) ? on.delete(c.id) : on.add(c.id); b.setAttribute('aria-checked', String(on.has(c.id))); refresh(); } }, h('span', { class: 'dot' }), c.name); return b; })),
       h('label', { class: 'tick' }, h('input', { type: 'checkbox', onchange(e) { hide = e.target.checked; refresh(); } }), 'Cacher les titres et les lieux (« Occupé »)'),
-      way('Image', btn("Copier l'image", async () => { await api.copyImage(png()); return "Image copiée : Ctrl V pour la coller dans une conversation."; }, 'primary'), btn("Enregistrer l'image", async () => await api.saveImage(weekTitle(from) + '.png', png()) && 'Image enregistrée.')),
+      ...(api.phone ? [
+        way('Image', btn("Envoyer l'image", async () => { await api.shareImage(weekTitle(from) + '.png', png()); }, 'primary'), api.saveImage && btn('Enregistrer', async () => await api.saveImage(weekTitle(from) + '.png', png()) && 'Image enregistrée.')),
+        way('Texte', btn('Envoyer le texte', async () => { await api.shareText(weekText(week())); })),
+        way('Lien', btn('Envoyer le lien', async () => { await api.shareText(await link()); return "Toute personne qui a le lien peut voir cette semaine ; il ne suit pas vos changements."; }), btn('Copier', async () => { await api.copyText(await link()); return 'Lien copié.'; }))
+      ] : [way('Image', btn("Copier l'image", async () => { await api.copyImage(png()); return "Image copiée : Ctrl V pour la coller dans une conversation."; }, 'primary'), btn("Enregistrer l'image", async () => await api.saveImage(weekTitle(from) + '.png', png()) && 'Image enregistrée.')),
       way('Mail', btn('Logiciel de mail', mail(false)), btn('Gmail', mail(true))),
-      page && way('Lien', btn('Copier le lien', async () => { await api.copyText(await link()); return "Lien copié. Toute personne qui l'a peut voir cette semaine ; il ne suit pas vos changements."; }))),
+      page && way('Lien', btn('Copier le lien', async () => { await api.copyText(await link()); return "Lien copié. Toute personne qui l'a peut voir cette semaine ; il ne suit pas vos changements."; }))])),
     msg];
   });
 }

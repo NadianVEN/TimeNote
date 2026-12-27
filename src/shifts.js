@@ -39,7 +39,7 @@ $('main').addEventListener('pointerleave', () => current() && preview(null));
 export function renderShifts() {
   if (S.ui.stamp && (!current() || S.ui.query || S.ui.view === 'list')) S.ui.stamp = null;
   const t = current(), bar = $('stamp'); document.body.classList.toggle('stamping', !!t); bar.hidden = !t;
-  bar.replaceChildren(...(t ? [h('p', {}, h('b', {}, `Cliquez sur les jours où poser « ${t.title} » (${hours(t)}). `), 'Un second clic le retire.'), h('button', { type: 'button', class: 'btn primary', onclick: stopStamp }, 'Terminé')] : []));
+  bar.replaceChildren(...(t ? [h('p', {}, h('b', {}, `${window.agenda.phone ? 'Touchez' : 'Cliquez sur'} les jours où poser « ${t.title} » (${hours(t)}). `), window.agenda.phone ? 'Une seconde fois, il est retiré.' : 'Un second clic le retire.'), h('button', { type: 'button', class: 'btn primary', onclick: stopStamp }, 'Terminé')] : []));
   const list = S.data.templates;
   $('shifts').replaceChildren(...list.map(x => h('li', { style: { '--c': COLORS[calOf(x).color] } },
     h('button', { type: 'button', class: 'shift', 'aria-pressed': String(x === t), title: 'Poser ce créneau dans l\'agenda', onclick: () => startStamp(x) }, h('i', { class: 'dot' }), h('span', {}, x.title, h('small', {}, hours(x)))),

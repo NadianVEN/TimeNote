@@ -95,9 +95,14 @@ export function startDrag(e, occ, origin) {
   });
 }
 function startCreate(e, day) {
-  if (e.target !== e.currentTarget) return;
+  const col = e.currentTarget; col.onclick = null;
+  if (e.target !== col) return;
   const z0 = hit(e.clientX, e.clientY); if (!z0) return;
   const a = at(z0);
+  if (e.pointerType === 'touch') { // au doigt : glisser fait défiler, un appui simple crée
+    col.onclick = () => { col.onclick = null; const s = Math.floor(a / (30 * MIN)) * 30 * MIN; openEditor(null, blank(s, s + S.data.settings.duration * MIN, false)); };
+    return;
+  }
   track(e, z => {
     if (z.zone !== 'grid') return { zone: 'grid', s: Math.floor(a / STEP) * STEP, e: Math.floor(a / STEP) * STEP + HOUR };
     const b = at(z); let s = Math.floor(Math.min(a, b) / STEP) * STEP, f = Math.ceil(Math.max(a, b) / STEP) * STEP; return { zone: 'grid', s, e: Math.max(f, s + STEP) };

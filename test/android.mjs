@@ -1,0 +1,66 @@
+// La vraie application sur un Android virtuel déjà démarré (adb dans le PATH) : node test/android.mjs <apk d'essai> <dossier des captures>
+import { _android } from 'playwright-core'; import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
+const [apk, out] = process.argv.slice(2), PKG = 'io.github.nadianven.timenote'; fs.mkdirSync(out, { recursive: true });
+const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 27 }), sh = c => adb('shell', c).toString().trim(), sleep = ms => new Promise(r => setTimeout(r, ms));
+let ok = 0, ko = 0; const check = (n, c, x = '') => { c ? ok++ : ko++; console.log(c ? 'ok   ' : 'RATÉ ', n, c ? '' : String(x).slice(0, 1500)); };
+const shot = n => fs.writeFileSync(path.join(out, n + '.png'), adb('exec-out', 'screencap', '-p'));
+const until = async (f, s = 20) => { for (let i = 0; i < s * 2; i++) { try { const r = await f(); if (r) return r; } catch { /* pas encore */ } await sleep(500); } return false; };
+const screen = () => { sh('uiautomator dump /sdcard/u.xml'); return sh('cat /sdcard/u.xml'); };
+const spot = (xml, re) => { for (const m of xml.matchAll(/<node [^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)) if (re.test(m[1]) || re.test(m[2])) return [(+m[3] + +m[5]) >> 1, (+m[4] + +m[6]) >> 1]; };
+const press = async (re, s = 15) => { const p = await until(() => spot(screen(), re), s); if (p) sh(`input tap ${p[0]} ${p[1]}`); return !!p; };
+const front = () => /(?:topResumedActivity|mResumedActivity|ResumedActivity).*?u0 (\S+)/.exec(sh('dumpsys activity activities'))?.[1] || '';
+const notes = () => sh('dumpsys notification --noredact').split('NotificationRecord(').filter(x => x.includes('pkg=' + PKG)).join('\n');
+const clock = async s => { sh(`cmd alarm set-time ${Date.parse(s + '+01:00')}`); await sleep(1500); };
+const open = () => sh(`am start -W -n ${PKG}/.Ecran`), shade = on => sh('cmd statusbar ' + (on ? 'expand-notifications' : 'collapse'));
+
+const [device] = await _android.devices(), sdk = +sh('getprop ro.build.version.sdk'), engine = parseInt(/\(com[^,]+, (\d+)/.exec(sh('dumpsys webviewupdate'))?.[1]); console.log('Android', sdk, 'moteur web', engine);
+adb('root'); await sleep(3000); adb('wait-for-device'); sh('settings put global auto_time 0; settings put global auto_time_zone 0; setprop persist.sys.timezone Europe/Paris');
+adb('install', '-r', apk); check('installée, sans accès à Internet', !/android\.permission\.INTERNET/.test(sh('dumpsys package ' + PKG)));
+sh('logcat -c'); open(); await sleep(5000); shot('1-ouverture');
+if (engine < 123) { // vieux moteur : un message, pas une page blanche ni un plantage
+  check('message de mise à jour', /WebView/.test(screen())); check('aucun plantage', !/FATAL EXCEPTION/.test(sh('logcat -d'))); console.log(`${ok} réussis, ${ko} ratés`); await device.close(); process.exit(ko ? 1 : 0);
+}
+const page = async () => (await device.webView({ pkg: PKG }, { timeout: 30000 })).page();
+let p = await page(); await p.waitForSelector('#q');
+const saved = async () => JSON.parse(await p.evaluate(() => Pont.lire()) || '{"items":[]}').items;
+const add = async t => { await p.fill('#q', t); await p.press('#q', 'Enter'); await sleep(800); };
+check("l'agenda s'affiche", await p.locator('#main').isVisible()); check('Internet coupé', await p.evaluate(() => fetch('https://example.com').then(() => false, () => true)));
+check('page sous la barre du haut', await p.evaluate(() => innerHeight < screen.height - 20), await p.evaluate(() => innerHeight + '/' + screen.height));
+
+await clock('2027-03-10T10:00:00'); await p.reload(); await p.waitForSelector('#q');
+await add('tâche appeler Paul demain 9h rappel 30 min avant');
+if (sdk >= 33) { check('demande pour les notifications', await until(() => /permission/i.test(front()), 8), front()); shot('2-permission'); check('autorisées', await press(/^(Allow|Autoriser)$/)); await sleep(1000); }
+check('enregistré dans le téléphone', (await saved()).length === 1); check('fichier écrit', /agenda\.json/.test(sh(`ls /data/data/${PKG}/files`)));
+check('alarme réglée', sh('dumpsys alarm').includes(PKG + '/.Recepteur') || sh('dumpsys alarm').includes(PKG));
+
+// Application fermée : le rappel doit sonner quand même
+const closed = async () => { sh('input keyevent HOME'); await sleep(1500); sh('am kill ' + PKG); await sleep(1500); return !sh(`pidof ${PKG} || true`); };
+check('application fermée', await closed()); await clock('2027-03-11T08:29:50');
+check("rien avant l'heure", !/appeler Paul/i.test(notes())); check('rappel annoncé, application fermée', await until(() => /appeler Paul/i.test(notes()), 40), notes());
+shade(true); await sleep(2000); shot('3-rappel'); check('texte du rappel', /Aujourd.hui à 09:00/.test(notes()), notes().slice(0, 1500));
+let xml = screen(); if (!spot(xml, /^10 min$/i)) { await press(/^(Expand|Développer)/i, 5); }
+check('« 10 min »', await press(/^10 min$/i)); await sleep(1500); check('rappel retiré', !/appeler Paul/i.test(notes())); shade(false);
+await clock('2027-03-11T08:41:30'); check('rappel revenu 10 min après', await until(() => /appeler Paul/i.test(notes()), 40), notes());
+shade(true); await sleep(1500); if (!spot(screen(), /^(Fait|FAIT)$/)) await press(/^(Expand|Développer)/i, 5); check('« Fait »', await press(/^fait$/i)); await sleep(1500); shade(false);
+open(); await sleep(3000); p = await page(); await p.waitForSelector('#q'); check('tâche cochée dans l\'agenda', await until(async () => (await saved())[0].done, 10), JSON.stringify(await saved()));
+
+// Toucher le rappel ouvre la fiche ; retour la ferme, puis quitte
+await add('dentiste demain 15h rappel 1 h avant'); await closed(); await clock('2027-03-12T14:00:20'); check('deuxième rappel', await until(() => /dentiste/i.test(notes()), 40), notes());
+shade(true); await sleep(1500); check('toucher le rappel', await press(/dentiste/i)); await sleep(5000); p = await page(); check('la fiche est ouverte', await until(() => p.locator('dialog[open]').count(), 10)); shot('4-fiche');
+sh('input keyevent BACK'); await sleep(1000); check('retour ferme la fiche', !await p.locator('dialog[open]').count() && front().includes(PKG), front()); sh('input keyevent BACK'); await sleep(1500); check('retour quitte', !front().includes(PKG), front());
+
+// Raccourci, clavier, sombre, image, fichiers
+sh(`am start -a ${PKG}.AJOUTER -n ${PKG}/.Ecran`); await sleep(2500); check('raccourci « Ajouter »', await p.locator('dialog[open]').count() === 1); shot('5-ajouter'); await p.evaluate(() => retour()); await sleep(500);
+const high = await p.evaluate(() => innerHeight), b = await p.locator('#q').boundingBox(), ratio = await p.evaluate(() => devicePixelRatio), top = await p.evaluate(() => screen.height * devicePixelRatio) - high * ratio;
+sh(`input tap ${Math.round((b.x + b.width / 2) * ratio)} ${Math.round((b.y + b.height / 2) * ratio + Math.min(top, 60 * ratio) / 2)}`); await sleep(2500); shot('6-clavier'); console.log('hauteur', high, 'avec clavier', await p.evaluate(() => innerHeight)); if (/mInputShown=true/.test(sh('dumpsys input_method'))) sh('input keyevent BACK'); await sleep(1000);
+sh('cmd uimode night yes'); await sleep(2500); check('sombre suivi', await p.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)); shot('7-sombre'); sh('cmd uimode night no'); await sleep(1500);
+await p.locator('#share').click(); await sleep(1500); await p.locator('dialog button', { hasText: "Envoyer l'image" }).click(); await sleep(4000); shot('8-envoi'); check("choix de l'application pour envoyer", /chooser|resolver|intentresolver/i.test(front()), front()); sh('input keyevent BACK'); await sleep(1500); await p.evaluate(() => { while (retour()); });
+await p.locator('#settings').click(); await p.locator('dialog button', { hasText: 'Créer une sauvegarde' }).click(); await sleep(3000); shot('9-sauvegarde'); check('enregistrer le fichier', await press(/^(save|enregistrer)$/i)); await sleep(3000);
+const file = sh('ls /sdcard/Download /sdcard/Documents 2>/dev/null | grep Sauvegarde || true'), found = file && sh(`cat "/sdcard/Download/${file}" 2>/dev/null || cat "/sdcard/Documents/${file}"`); check('sauvegarde complète', found && JSON.parse(found).items.length === 2, file);
+
+// Tout reste après un arrêt forcé, et les rappels survivent à un redémarrage du téléphone
+await add('réunion demain 11h rappel 10 min avant'); sh('am force-stop ' + PKG); open(); await sleep(3000); p = await page(); await p.waitForSelector('#q'); check('tout est là après un arrêt forcé', (await saved()).length === 3);
+await closed(); await device.close(); adb('reboot'); await sleep(8000); adb('wait-for-device'); await until(() => sh('getprop sys.boot_completed') === '1', 180); adb('root'); await sleep(3000); adb('wait-for-device'); sh('input keyevent 82'); await sleep(20000);
+await clock('2027-03-13T10:50:10'); check('rappel après un redémarrage', await until(() => /réunion/i.test(notes()), 60), sh(`dumpsys alarm | grep -A4 ${PKG} | head -20 || true`));
+const crash = sh('logcat -d').split('\n').filter(l => /FATAL EXCEPTION|TimeNote:|AndroidRuntime.*nadianven/.test(l)); check('aucun plantage', !crash.length, crash.join('\n'));
+console.log(`${ok} réussis, ${ko} ratés`); process.exit(ko ? 1 : 0);

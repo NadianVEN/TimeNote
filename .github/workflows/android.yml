@@ -1,0 +1,30 @@
+# Fabrique l'application Android et l'essaie sur des téléphones virtuels
+name: Essais Android
+on:
+  workflow_dispatch:
+  push: { paths: ['android/**', 'src/**', 'scripts/android.mjs', 'test/android.mjs', '.github/workflows/android.yml'] }
+permissions: { contents: read }
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { android: [26, 33, 35, 36] } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - run: npm ci --ignore-scripts
+      - run: JAVA_HOME=$JAVA_HOME_21_X64 npm run android -- essai
+      - name: Démarrer Android ${{ matrix.android }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          S=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-${{ matrix.android }};google_apis;x86_64"
+          $S/sdkmanager emulator platform-tools "$I" < /dev/null | tail -3
+          echo no | $S/avdmanager create avd -n essai -k "$I" -d pixel_5
+          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          nohup $ANDROID_HOME/emulator/emulator -avd essai -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 > emulateur.log 2>&1 &
+          timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulateur.log; exit 1; }
+      - run: node test/android.mjs dist/TimeNote-*-essai.apk captures
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: 'captures-${{ matrix.android }}', path: captures, if-no-files-found: ignore }

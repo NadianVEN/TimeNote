@@ -1,0 +1,8 @@
+<resources>
+  <string name="nom">TimeNote</string>
+  <string name="ajouter">Ajouter un rendez-vous</string>
+  <string name="ajouter_court">Ajouter</string>
+  <color name="encre">#2348b8</color>
+  <color name="fond">#ffffff</color>
+  <style name="Theme" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/fond</item></style>
+</resources>

@@ -11,7 +11,9 @@
     "build": "node scripts/build.mjs",
     "installeur": "node scripts/installeur.mjs",
     "linux": "node scripts/build.mjs linux && node scripts/linux.mjs",
-    "page": "node scripts/page.mjs"
+    "page": "node scripts/page.mjs",
+    "iphone": "node scripts/iphone.mjs",
+    "android": "node scripts/android.mjs"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

@@ -1,4 +1,6 @@
 node_modules/
+*.p12
+mot-de-passe.txt
 dist/
 .donnees/
 agenda.json

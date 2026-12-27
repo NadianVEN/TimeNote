@@ -19,6 +19,7 @@ t('durée', (await page.innerText('dialog .note')).startsWith('5 h')); await pre
 t('créneau enregistré', data().templates?.length === 1 && data().templates[0].cal === 'travail' && data().templates[0].place === 'Librairie', JSON.stringify(data().templates));
 await page.click('#next'); await page.click('#next'); await wait(150);
 await page.click('.shift'); await wait(150); t('bandeau', await page.isVisible('#stamp'));
+await page.evaluate(() => { document.querySelector('.tg-scroll').scrollTop = 8 * 52; }); // sinon la grille suit l'heure du moment, et la nuit le bandeau couvre l'endroit cliqué
 let p = await at('.col', 0, 700); await page.mouse.move(...p); await wait(100); t('aperçu', await page.locator('.ghost').count() === 1); await shot('cr-pose');
 await page.mouse.click(...p); await wait(250); await page.mouse.click(...await at('.col', 1, 760)); await wait(250); await page.mouse.click(...await at('.dh', 2, 20)); await wait(250);
 t('trois jours posés', boulot().map(i => i.start + i.end).join() === [0, 1, 2].map(n => D(n) + 'T09:00' + D(n) + 'T14:00').join(), JSON.stringify(boulot())); t('lieu et agenda', boulot().every(i => i.place === 'Librairie' && i.cal === 'travail'));

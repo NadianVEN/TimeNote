@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="ajouter" android:icon="@drawable/ajouter" android:shortcutShortLabel="@string/ajouter_court" android:shortcutLongLabel="@string/ajouter">
+    <intent android:action="io.github.nadianven.timenote.AJOUTER" android:targetPackage="io.github.nadianven.timenote" android:targetClass="io.github.nadianven.timenote.Ecran"/>
+  </shortcut>
+</shortcuts>

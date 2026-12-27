@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
 <title>TimeNote</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -14,7 +15,7 @@
   <section><div class="sh"><h2>Créneaux</h2><button type="button" class="ib" id="addshift" aria-label="Créer un créneau" title="Créer un créneau"></button></div><ul id="shifts"></ul></section>
   <section id="hours"><div class="sh"><h2>Heures</h2></div><dl id="sums"></dl><p class="note" id="sumsof"></p></section>
   <section class="todo"><div class="sh"><h2>À faire, sans date</h2></div>
-    <form id="noteform"><input id="note" type="text" maxlength="500" placeholder="Noter une idée, une course…" aria-label="Ajouter une tâche sans date"></form>
+    <form id="noteform"><input id="note" type="text" enterkeyhint="done" maxlength="500" placeholder="Noter une idée, une course…" aria-label="Ajouter une tâche sans date"></form>
     <div id="todos"></div></section>
 </aside>
 <div id="shade"></div>
@@ -24,7 +25,7 @@
       <button type="button" class="ib" id="toggle" aria-label="Afficher ou masquer le volet" title="Volet"></button>
       <form id="quick" role="search" aria-label="Ajout rapide">
         <span id="quickicon"></span>
-        <input id="q" type="text" maxlength="500" autocomplete="off" spellcheck="false" aria-label="Ajouter en écrivant une phrase" placeholder="Écrivez : dentiste mardi 15h rappel 1h avant">
+        <input id="q" type="text" enterkeyhint="done" maxlength="500" autocomplete="off" spellcheck="false" aria-label="Ajouter en écrivant une phrase" placeholder="Écrivez : dentiste mardi 15h rappel 1h avant">
         <div id="hintbox" hidden></div>
       </form>
       <label id="searchbox"><span id="searchicon"></span><input id="search" type="search" maxlength="100" placeholder="Rechercher" aria-label="Rechercher dans l'agenda"></label>
@@ -43,6 +44,7 @@
   <main id="main"></main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="telephone.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
