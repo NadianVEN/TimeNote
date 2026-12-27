@@ -1,0 +1,5 @@
+<!-- Versions d'essai seulement : les mises à jour viennent de l'ordinateur qui fait les essais (test/android.mjs) -->
+<resources>
+  <string name="maj_derniere">http://127.0.0.1:8765/latest</string>
+  <string name="maj_fichiers">http://127.0.0.1:8765/</string>
+</resources>

@@ -45,6 +45,7 @@ function android() {
       else if (e.type === 'file') { filed?.(e.ok); filed = null; }
       else fire(e.type, e);
     }
+    fire('retour');
   };
   const file = (name, mime, b64) => new Promise(ok => { filed?.(null); filed = r => ok(r ? name : null); P.enregistrer(name, mime, b64); });
   return {
@@ -58,6 +59,7 @@ function android() {
     async copyText(t) { P.copier(t); },
     paint(color, dark) { P.couleur(color, dark); },
     blocked: () => P.bloque(), allow() { P.autoriser(); },
+    maj: { etat: () => JSON.parse(P.maj()), auto(on) { P.majAuto(on); }, chercher() { P.majChercher(); }, installer() { P.majInstaller(); } },
     ready() { window.pont = events; plan(); events(); }
   };
 }

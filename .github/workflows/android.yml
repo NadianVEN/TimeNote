@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { persist-credentials: false }
       - run: npm ci --ignore-scripts
+      - run: JAVA_HOME=$JAVA_HOME_21_X64 npm run android -- essai version=1.0.0 # l'ancienne, qui se met à jour vers la suivante
       - run: JAVA_HOME=$JAVA_HOME_21_X64 npm run android -- essai
       - run: JAVA_HOME=$JAVA_HOME_21_X64 TIMENOTE_CLE=$PWD/dist/cle-essai npm run android # version publique, avec la clé d'essai
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -40,7 +41,7 @@ jobs:
           nohup $ANDROID_HOME/emulator/emulator -avd essai -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 > emulateur.log 2>&1 &
           sleep 5; kill -0 $! || { cat emulateur.log; exit 1; }
           timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulateur.log; exit 1; }
-      - run: node test/android.mjs dist/TimeNote-*-essai.apk captures dist/TimeNote-*[0-9].apk
+      - run: node test/android.mjs dist/TimeNote-1.0.0-essai.apk captures dist/TimeNote-*[0-9].apk $(ls dist/TimeNote-*-essai.apk | grep -v 1.0.0)
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: 'captures-${{ matrix.android }}', path: captures, if-no-files-found: ignore }

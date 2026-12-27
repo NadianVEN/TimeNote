@@ -1,6 +1,6 @@
-// La vraie application sur un Android virtuel déjà démarré (adb dans le PATH) : node test/android.mjs <apk d'essai> <dossier des captures> <apk public signé avec la même clé>
-import { _android } from 'playwright-core'; import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
-const [apk, out, pub] = process.argv.slice(2), PKG = 'io.github.nadianven.timenote'; fs.mkdirSync(out, { recursive: true });
+// La vraie application sur un Android virtuel déjà démarré (adb dans le PATH) : node test/android.mjs <apk d'essai d'une version plus ancienne> <dossier des captures> <apk public signé avec la même clé> <apk d'essai de la même version que lui>
+import { _android } from 'playwright-core'; import { execFileSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
+const [apk, out, pub, next] = process.argv.slice(2), PKG = 'io.github.nadianven.timenote'; fs.mkdirSync(out, { recursive: true });
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 27 }), sh = c => adb('shell', c).toString().trim(), sleep = ms => new Promise(r => setTimeout(r, ms));
 let ok = 0, ko = 0; const check = (n, c, x = '') => { c ? ok++ : ko++; console.log(c ? 'ok   ' : 'RATÉ ', n, c ? '' : String(x).slice(0, 1500)); };
 const shot = n => fs.writeFileSync(path.join(out, n + '.png'), adb('exec-out', 'screencap', '-p'));
@@ -13,22 +13,39 @@ const notes = () => sh('dumpsys notification --noredact').split('NotificationRec
 const clock = async s => { sh(`cmd alarm set-time ${Date.parse(s + '+01:00')}`); await sleep(1500); };
 const open = () => sh(`am start -W -n ${PKG}/.Ecran`), shade = on => sh('cmd statusbar ' + (on ? 'expand-notifications' : 'collapse'));
 // Le journal est vidé par un redémarrage : à lire avant et après. Android demande une icône de page web que l'application n'a pas : sans effet.
-const noCrash = n => { const l = sh('logcat -d').split('\n').filter(l => /FATAL EXCEPTION|TimeNote:|AndroidRuntime.*nadianven/.test(l) && !/favicon\.ico/.test(l)); check(n, !l.length, l.join('\n')); };
+const noCrash = n => { const l = sh('logcat -d').split('\n').filter(l => /FATAL EXCEPTION|TimeNote:|AndroidRuntime.*nadianven/.test(l) && !/favicon\.ico|fichier abîmé|recherche de mise à jour : java\.net\.ConnectException/.test(l)); check(n, !l.length, l.join('\n')); };
 
-const [device] = await _android.devices(), sdk = +sh('getprop ro.build.version.sdk'), engine = parseInt(/\(com[^,]+, (\d+)/.exec(sh('dumpsys webviewupdate'))?.[1]); console.log('Android', sdk, 'moteur web', engine);
+const sdk = +sh('getprop ro.build.version.sdk'), engine = parseInt(/\(com[^,]+, (\d+)/.exec(sh('dumpsys webviewupdate'))?.[1]); console.log('Android', sdk, 'moteur web', engine);
 // Droits complets et heure de Paris : à refaire après un redémarrage. Android 15 refuse « adb root » tant qu'il n'est pas tout à fait prêt.
 const ready = async () => { if (!await until(async () => { if (sh('id -u') === '0') return true; adb('root'); await sleep(3000); adb('wait-for-device'); return sh('id -u') === '0'; }, 60)) throw new Error('adb root refusé'); sh('settings put global auto_time 0; settings put global auto_time_zone 0; cmd alarm set-timezone Europe/Paris'); await until(() => sh('date +%Z') !== 'GMT', 10); console.log('fuseau', sh('getprop persist.sys.timezone; date')); };
-await ready();
-adb('install', '-r', apk); check('installée, sans accès à Internet', !/android\.permission\.INTERNET/.test(sh('dumpsys package ' + PKG)));
+await ready(); const device = (await _android.devices()).find(d => d.serial() === (process.env.ANDROID_SERIAL || d.serial())); // après « adb root », qui coupe la liaison
+adb('install', '-r', apk); const version = () => /versionName=(\S+)/.exec(sh('dumpsys package ' + PKG))?.[1]; console.log('installée :', version());
 try { sh('logcat -c'); } catch { /* Android 8 refuse parfois : journal gardé */ } open(); await sleep(5000); shot('1-ouverture');
+// Mise à jour : cet ordinateur joue le rôle de GitHub, la version suivante s'installe par-dessus et garde tout. « ask » demande l'installation dans TimeNote.
+const app = c => sh(`run-as ${PKG} ${c} || true`), agenda = () => app('cat files/agenda.json');
+const update = async ask => {
+  const file = fs.readFileSync(next), v = /(\d+\.\d+\.\d+)-essai\.apk$/.exec(next)[1], code = v.split('.').reduce((n, x) => n * 100 + +x, 0), before = version(), kept = agenda(), job = n => sh(`cmd jobscheduler run -f ${PKG} ${n} || true`);
+  const got = () => +/"prete" value="(\d+)"/.exec(app('cat shared_prefs/maj.xml'))?.[1] || 0; let digest = 'sha256:00', asked = 0;
+  const web = http.createServer((q, r) => { if (q.url === '/latest') return asked++, r.end(JSON.stringify({ tag_name: 'v' + v, assets: [{ name: `TimeNote-${v}-android.apk`, digest }] })); if (q.url === `/v${v}/TimeNote-${v}-android.apk`) return r.end(file); r.statusCode = 404; r.end(); }).listen(0, '127.0.0.1'); await until(() => web.address());
+  adb('reverse', 'tcp:8765', 'tcp:' + web.address().port); sh(`appops set ${PKG} REQUEST_INSTALL_PACKAGES allow`);
+  job(1); check('recherche en arrière-plan', await until(() => asked, 20)); await sleep(2000); check('fichier abîmé refusé', !got(), got());
+  digest = 'sha256:' + createHash('sha256').update(file).digest('hex'); job(1); check('mise à jour téléchargée', await until(() => got() === code, 20), got());
+  if (sdk >= 31) { sh('input keyevent HOME'); await sleep(2000); job(2); } // la nuit, téléphone au repos : rien à toucher
+  else { await ask(); await sleep(3000); shot('11-maj-question'); check('accord demandé par Android', await until(() => /packageinstaller/i.test(front()), 10) && await press(/^(install|update|installer|mettre à jour)$/i)); }
+  check(`mise à jour installée : ${before} → ${v}`, await until(() => version() === v, 40) && before !== v, version()); await sleep(3000); check('rendez-vous gardés', kept && agenda() === kept, agenda()); web.close();
+};
 if (engine < 123) { // vieux moteur : un message, pas une page blanche ni un plantage
-  check('message de mise à jour', /WebView/.test(screen())); check('aucun plantage', !/FATAL EXCEPTION/.test(sh('logcat -d'))); console.log(`${ok} réussis, ${ko} ratés`); await device.close(); process.exit(ko ? 1 : 0);
+  check('message de mise à jour', /WebView/.test(screen())); 
+  // L'agenda ne s'affiche pas, mais les mises à jour doivent arriver quand même : elles peuvent corriger ce problème
+  if (next) { app(`sh -c 'mkdir -p files; echo "{\\"items\\":[]}" > files/agenda.json'`); await update(async () => { sh('am force-stop ' + PKG); app(`sed -i 's#</map>#<boolean name="demande" value="true" /></map>#' shared_prefs/maj.xml`); open(); }); open(); await sleep(2000); shot('12-maj-faite'); }
+  check('aucun plantage', !/FATAL EXCEPTION/.test(sh('logcat -d'))); console.log(`${ok} réussis, ${ko} ratés`); await device.close(); process.exit(ko ? 1 : 0);
 }
 const page = async () => (await device.webView({ pkg: PKG }, { timeout: 30000 })).page();
 let p = await page(); await p.waitForSelector('#q');
 const saved = async () => JSON.parse(await p.evaluate(() => Pont.lire()) || '{"items":[]}').items;
 const add = async t => { await p.fill('#q', t); await p.press('#q', 'Enter'); await sleep(800); };
-check("l'agenda s'affiche", await p.locator('#main').isVisible()); check('Internet coupé', await p.evaluate(() => fetch('https://example.com').then(() => false, () => true)));
+check("l'agenda s'affiche", await p.locator('#main').isVisible()); // Seules les mises à jour vont sur Internet, jamais la page qui contient les rendez-vous
+check('Internet coupé pour la page', await p.evaluate(async () => { const non = (e, bon) => new Promise(r => { e[bon] = () => r(false); e.onerror = () => r(true); setTimeout(() => r(true), 5000); }), i = new Image(), t = non(i, 'onload'); i.src = 'https://github.com/favicon.ico?' + Date.now(); let w = true; try { w = await non(new WebSocket('wss://echo.websocket.org'), 'onopen'); } catch { /* refusé */ } return await t && w && await fetch('https://example.com', { mode: 'no-cors' }).then(() => false, () => true); }));
 check('page sous la barre du haut', await p.evaluate(() => innerHeight < screen.height - 20), await p.evaluate(() => innerHeight + '/' + screen.height));
 
 await clock('2027-03-10T10:00:00'); await p.reload(); await p.waitForSelector('#q');
@@ -66,13 +83,19 @@ const file = sh('ls /sdcard/Download /sdcard/Documents 2>/dev/null | grep Sauveg
 
 // Tout reste après un arrêt forcé, et les rappels survivent à un redémarrage du téléphone
 await add('réunion demain 11h rappel 10 min avant'); sh('am force-stop ' + PKG); open(); await sleep(3000); p = await page(); await p.waitForSelector('#q'); check('tout est là après un arrêt forcé', (await saved()).length === 3);
+
+if (next) {
+  const kept = JSON.stringify(await saved());
+  await update(async () => { open(); await sleep(2000); p = await page(); shot('10-maj-bandeau'); check('bandeau « Installer »', await until(() => p.locator('#notice button', { hasText: 'Installer' }).click({ timeout: 1000 }).then(() => true), 10)); });
+  open(); await sleep(3000); p = await page(); await p.waitForSelector('#q'); check('agenda intact après la mise à jour', JSON.stringify(await saved()) === kept, JSON.stringify(await saved())); check('plus rien à installer', !JSON.parse(await p.evaluate(() => Pont.maj())).prete); shot('12-maj-faite');
+}
 noCrash('aucun plantage avant le redémarrage'); await closed(); await device.close(); adb('reboot'); await sleep(8000); adb('wait-for-device'); await until(() => sh('getprop sys.boot_completed') === '1', 180); await sleep(20000); await ready(); sh('input keyevent 82'); await sleep(3000);
 await clock('2027-03-13T10:50:10'); check('rappel après un redémarrage', await until(() => /réunion/i.test(notes()), 60), sh(`dumpsys alarm | grep -A4 ${PKG} | head -20 || true`));
 
 // La version publique (sans les outils d'essai), installée par-dessus comme une mise à jour : elle s'ouvre et garde tout
 if (pub) {
   await closed(); adb('install', '-r', pub); check('version publique : sans outils d’essai', !/DEBUGGABLE/.test(sh('dumpsys package ' + PKG)));
-  open(); check('version publique : ouverte avec les rendez-vous', await until(() => screen().split('<node').some(n => n.includes(PKG) && /réunion/i.test(n)), 30), screen()); shot('10-version-publique');
+  open(); check('version publique : ouverte avec les rendez-vous', await until(() => screen().split('<node').some(n => n.includes(PKG) && /réunion/i.test(n)), 30), screen()); shot('13-version-publique');
 }
 noCrash('aucun plantage après');
 console.log(`${ok} réussis, ${ko} ratés`); process.exit(ko ? 1 : 0);

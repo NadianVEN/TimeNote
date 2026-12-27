@@ -5,6 +5,7 @@ import { dialog } from './editor.js';
 
 export const NEWS = [
   ['2026-12-27', [
+    ['Mises à jour automatiques sur Android', "TimeNote cherche les nouvelles versions une fois par jour et les installe quand le téléphone est au repos, sans toucher à vos rendez-vous. À partir d'Android 12, tout se fait seul ; avant, un appui suffit."],
     ['TimeNote sur téléphone', "Une application pour Android, avec les rappels, et une page à ajouter à l'écran d'accueil pour iPhone. Chaque appareil garde son propre agenda."],
   ]],
   ['2026-12-26', [

@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pas de permission INTERNET : l'application ne peut rien envoyer. -->
+<!-- Internet ne sert qu'à chercher et télécharger les mises à jour de TimeNote (MiseAJour.java) ; la page de l'agenda n'y a pas accès (Ecran.java). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.nadianven.timenote">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
   <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-  <application android:label="@string/nom" android:icon="@mipmap/ic_launcher" android:theme="@style/Theme" android:allowBackup="false" android:hasFragileUserData="true" android:usesCleartextTraffic="false">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
+  <application android:label="@string/nom" android:icon="@mipmap/ic_launcher" android:theme="@style/Theme" android:allowBackup="false" android:hasFragileUserData="true" android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/reseau">
+    <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true"/>
     <activity android:name=".Ecran" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
       android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -19,6 +24,7 @@
         <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
       </intent-filter>
     </receiver>
+    <service android:name=".MiseAJour" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
     <provider android:name=".Images" android:authorities="io.github.nadianven.timenote.images" android:exported="false" android:grantUriPermissions="true"/>
   </application>
 </manifest>

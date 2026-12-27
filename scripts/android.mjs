@@ -1,11 +1,11 @@
-// Fabrique l'application Android : dist/TimeNote-<version>.apk. Usage : npm run android [-- essai]
+// Fabrique l'application Android : dist/TimeNote-<version>.apk. Usage : npm run android [-- essai] [version=1.2.3]
 // Sans Android Studio : il faut seulement Java (17 ou plus). Les outils libres de Google sont téléchargés une fois, puis contrôlés.
 // Clé de signature : dossier donné par TIMENOTE_CLE (cle.p12 et mot-de-passe.txt). Sans elle, une clé d'essai est créée : l'apk ne doit pas être publié.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { execFileSync, spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const [os, exe, aaptSha] = { win32: ['windows', '.exe', '0cca28660dd8f8ac75c28023c14e929392e6d094ddac1564945d6ceca8fc6df8'], linux: ['linux', '', 'fa1014cb1431622d292ef55ba870e75882ea19987bec541698b912f446a2d08f'] }[process.platform] || [];
 if (!os) throw new Error('À lancer sous Windows ou Linux.');
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), src = path.join(root, 'android'), work = path.join(root, 'dist', 'android'), tools = path.join(root, 'node_modules', '.android');
-const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')), test = process.argv.includes('essai');
+const test = process.argv.includes('essai'), version = /(?<=^version=)\d{1,2}\.\d{1,2}\.\d{1,2}$/m.exec(process.argv.join('\n'))?.[0] || JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version; // une autre version : pour essayer les mises à jour
 const G = 'https://dl.google.com/dl/android/maven2/com/android/tools/', M = 'https://repo1.maven.org/maven2/org/robolectric/android-all/16-robolectric-13921718-2/';
 const run = (cmd, args) => execFileSync(cmd, args, { cwd: root, stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28 }).toString();
 const jdk = /java\.home = (.+)/.exec(spawnSync(process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin', 'java') : 'java', ['-XshowSettings:properties', '-version']).stderr.toString())[1].trim();
@@ -33,8 +33,9 @@ fs.rmSync(work, { recursive: true, force: true }); for (const d of ['gen', 'clas
 const w = (...p) => path.join(work, ...p);
 fs.cpSync(path.join(root, 'src'), w('assets', 'www'), { recursive: true, filter: f => !/reminder\.(js|html)$/.test(f) });
 run(aapt2, ['compile', '--dir', path.join(src, 'res'), '-o', w('res.zip')]);
+if (test) run(aapt2, ['compile', '--dir', path.join(src, 'essai'), '-o', w('essai.zip')]); // les mises à jour y viennent de l'ordinateur d'essai, pas de GitHub
 const [a, b, c] = version.split('.').map(Number);
-run(aapt2, ['link', '-I', android, '--manifest', path.join(src, 'AndroidManifest.xml'), '-A', w('assets'), '--java', w('gen'), '--version-name', version, '--version-code', String(a * 10000 + b * 100 + c), ...(test ? ['--debug-mode'] : []), '-o', w('base.apk'), w('res.zip')]);
+run(aapt2, ['link', '-I', android, '--manifest', path.join(src, 'AndroidManifest.xml'), '-A', w('assets'), '--java', w('gen'), '--version-name', version, '--version-code', String(a * 10000 + b * 100 + c), ...(test ? ['--debug-mode', '-R', w('essai.zip')] : []), '-o', w('base.apk'), w('res.zip')]);
 run(bin('javac'), ['--release', '11', '-encoding', 'UTF-8', '-Xlint:-options', '-nowarn', '-classpath', android, '-d', w('classes'), ...walk(path.join(src, 'java'), '.java'), ...walk(w('gen'), '.java')]);
 run(bin('java'), ['-cp', r8, 'com.android.tools.r8.D8', '--release', '--min-api', '26', '--lib', android, '--lib', jdk, '--output', w('dex'), ...walk(w('classes'), '.class')]);
 

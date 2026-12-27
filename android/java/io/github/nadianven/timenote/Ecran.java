@@ -47,13 +47,16 @@ import org.json.JSONObject;
 /** L'unique écran : il affiche l'agenda, rangé dans l'application (dossier www), et lui rend les services du téléphone par « Pont ». */
 public final class Ecran extends Activity {
   private static final String HOTE = "appassets.androidplatform.net", AJOUTER = "io.github.nadianven.timenote.AJOUTER"; // adresse réservée par Google à cet usage : elle ne mène nulle part
-  private static final int IMPORTER = 1, ENREGISTRER = 2, PREVENIR = 3;
+  private static final int IMPORTER = 1, ENREGISTRER = 2, PREVENIR = 3, CONFIRMER = 4;
   private static Ecran visible;
   private FrameLayout cadre;
   private WebView web;
   private ValueCallback<Uri[]> importation;
   private byte[] aEnregistrer;
 
+  static boolean ouvert() { return visible != null; }
+  /** Android veut un appui avant d'installer la mise à jour : sa question s'affiche par-dessus TimeNote, s'il est à l'écran. */
+  static boolean confirmer(Intent question) { Ecran e = visible; if (e != null) e.runOnUiThread(() -> e.lancer(question, CONFIRMER)); return e != null; }
   static void signaler() { Ecran e = visible; if (e != null) e.runOnUiThread(() -> { if (e.web != null) e.web.evaluateJavascript("window.pont && pont()", null); }); }
 
   @Override protected void onCreate(Bundle b) {
@@ -61,19 +64,19 @@ public final class Ecran extends Activity {
     cadre = new FrameLayout(this);
     if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
     getWindow().setStatusBarColor(Color.TRANSPARENT); getWindow().setNavigationBarColor(Color.TRANSPARENT);
-    if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
     cadre.setOnApplyWindowInsetsListener((v, i) -> { // l'agenda s'arrête aux barres du téléphone, à l'encoche et au clavier
       if (Build.VERSION.SDK_INT >= 30) { Insets m = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(m.left, m.top, m.right, m.bottom); return WindowInsets.CONSUMED; }
       v.setPadding(i.getSystemWindowInsetLeft(), i.getSystemWindowInsetTop(), i.getSystemWindowInsetRight(), i.getSystemWindowInsetBottom()); return i.consumeSystemWindowInsets();
     });
-    setContentView(cadre); peindre(getPreferences(MODE_PRIVATE).getInt("fond", getColor(R.color.fond)), getPreferences(MODE_PRIVATE).getBoolean("sombre", nuit()));
+    setContentView(cadre); if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false); // après setContentView, qui remet le voile gris
+    peindre(getPreferences(MODE_PRIVATE).getInt("fond", getColor(R.color.fond)), getPreferences(MODE_PRIVATE).getBoolean("sombre", nuit()));
     ouvrirAgenda(); if (b == null) traiter(getIntent());
   }
 
   private void ouvrirAgenda() {
     WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
     web = new WebView(this); web.setBackgroundColor(Color.TRANSPARENT); web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-    WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+    WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setBlockNetworkLoads(true); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     web.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return fichier(r.getUrl()); }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOTE.equals(r.getUrl().getHost()); }
@@ -123,7 +126,7 @@ public final class Ecran extends Activity {
   private boolean nuit() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
   @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); web.evaluateJavascript("window.theme && theme()", null); }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); traiter(i); }
-  @Override protected void onResume() { super.onResume(); visible = this; web.onResume(); Rappels.passer(this); signaler(); }
+  @Override protected void onResume() { super.onResume(); visible = this; web.onResume(); Rappels.passer(this); MiseAJour.ouvrir(getApplicationContext()); signaler(); }
   @Override protected void onPause() { visible = null; web.onPause(); super.onPause(); }
   @Override protected void onDestroy() { cadre.removeView(web); web.destroy(); super.onDestroy(); }
   @Override public void onBackPressed() { web.evaluateJavascript("!!(window.retour && retour())", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
@@ -172,6 +175,13 @@ public final class Ecran extends Activity {
     @JavascriptInterface public boolean nuit() { return Ecran.this.nuit(); }
     @JavascriptInterface public boolean bloque() { return !c.getSystemService(NotificationManager.class).areNotificationsEnabled(); }
     @JavascriptInterface public void autoriser() { runOnUiThread(() -> lancer(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()), PREVENIR)); }
+    @JavascriptInterface public String maj() { return MiseAJour.etat(c); }
+    @JavascriptInterface public void majAuto(boolean oui) { MiseAJour.regler(c, oui); }
+    @JavascriptInterface public void majChercher() { new Thread(() -> { MiseAJour.chercher(c, true); MiseAJour.programmer(c); }).start(); }
+    @JavascriptInterface public void majInstaller() { // sans l'autorisation d'Android, on ouvre d'abord son réglage ; l'installation reprend au retour
+      if (MiseAJour.permis(c)) { new Thread(() -> MiseAJour.installer(c)).start(); return; }
+      MiseAJour.demander(c); runOnUiThread(() -> lancer(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())), PREVENIR));
+    }
     @JavascriptInterface public void enregistrer(String nom, String mime, String base64) {
       byte[] b = Base64.decode(base64, Base64.DEFAULT);
       runOnUiThread(() -> { aEnregistrer = b; if (!lancer(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime).putExtra(Intent.EXTRA_TITLE, nom), ENREGISTRER)) { aEnregistrer = null; fichierFini(false); } });

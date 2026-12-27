@@ -1,0 +1,5 @@
+<!-- Les deux seules adresses où TimeNote va chercher quelque chose (MiseAJour.java) -->
+<resources>
+  <string name="maj_derniere">https://api.github.com/repos/NadianVEN/TimeNote/releases/latest</string>
+  <string name="maj_fichiers">https://github.com/NadianVEN/TimeNote/releases/download/</string>
+</resources>

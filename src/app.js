@@ -54,7 +54,18 @@ function renderSide() {
     done.length && h('details', { open: !!open }, h('summary', {}, plural(done.length, 'terminée')), h('ul', {}, done.map(i => row(mk(i)))))].filter(Boolean));
 }
 const OS = api.linux ? "l'ordinateur" : 'Windows';
+// Android : une mise à jour attend un appui, ou TimeNote n'a pas encore le droit de s'installer tout seul
+function renderMaj() {
+  const n = $('notice'), m = api.maj.etat(), prete = m.prete && !m.seule && S.ui.majTard !== m.prete, accord = m.auto && m.accord && !m.prete && !S.data.settings.askedAutostart;
+  n.hidden = !prete && !accord; if (n.hidden) return;
+  const oui = (t, fn) => h('button', { type: 'button', class: 'btn primary', onclick: fn }, t), non = (t, fn) => h('button', { type: 'button', class: 'btn', onclick: fn }, t);
+  if (prete) n.replaceChildren(h('p', {}, h('b', {}, `TimeNote ${m.prete} est prêt. `), 'Vos rendez-vous sont gardés. ' + (m.permis ? "TimeNote se ferme pendant l'installation : rouvrez-le ensuite." : "Android vous demandera d'abord d'autoriser TimeNote.")),
+    non('Plus tard', () => { S.ui.majTard = m.prete; S.render(); }), oui('Installer', () => api.maj.installer()));
+  else n.replaceChildren(h('p', {}, h('b', {}, 'Recevoir les nouveautés sans rien faire ? '), "Autorisez TimeNote à installer ses propres mises à jour. Vos rendez-vous restent sur ce téléphone."),
+    non('Non merci', () => setSetting({ askedAutostart: true })), oui('Autoriser', () => { setSetting({ askedAutostart: true }); api.maj.installer(); }));
+}
 function renderNotice() {
+  if (api.maj) return renderMaj();
   if (api.phone) { // page web ouverte dans Safari : elle ne s'installe pas toute seule
     const n = $('notice'); n.hidden = !api.install || S.ui.noInstall;
     if (!n.hidden) n.replaceChildren(h('p', {}, h('b', {}, 'Installez TimeNote avant de vous en servir. '), "Touchez le bouton Partager de Safari, puis « Sur l'écran d'accueil ». Ouvrez-le ensuite depuis son icône : ce que vous notez ici n'y serait pas."),
@@ -146,7 +157,7 @@ async function importFile() {
   if (await confirmBox('Remplacer par cette sauvegarde ?', `Elle contient ${plural(d.items.length, 'élément')}. L'agenda actuel en a ${S.data.items.length}. Vous pourrez annuler juste après.`, 'Remplacer')) commit('Sauvegarde restaurée', { items: d.items, calendars: d.calendars, templates: raw.templates ? d.templates : S.data.templates });
 }
 async function settings() {
-  const auto = S.canAutostart && await api.autostart();
+  const auto = S.canAutostart && await api.autostart(), maj = api.maj?.etat();
   dialog('settings', 'Réglages', close => {
     const s = () => S.data.settings, sel = (k, opts) => { const e = h('select', { 'aria-label': k, onchange() { const v = JSON.parse(e.value); setSetting({ [k]: v }); } }, opts.map(([v, t]) => h('option', { value: JSON.stringify(v), selected: s()[k] === v }, t))); return e; };
     const tick = (label, on, fn) => { const i = h('input', { type: 'checkbox', checked: on, onchange: () => fn(i.checked) }); return h('label', { class: 'tick' }, i, label); }, line = (t, ...c) => h('div', { class: 'line' }, h('span', {}, t), h('div', {}, ...c));
@@ -162,6 +173,9 @@ async function settings() {
       h('div', { class: 'ticks' }, tick('Son des rappels', s().sound, v => setSetting({ sound: v })), tick('Jours fériés', s().holidays, v => setSetting({ holidays: v })), tick("Tâches datées dans l'agenda", s().tasks, v => setSetting({ tasks: v })),
         S.canAutostart && tick('Démarrer avec ' + OS, auto, async v => { await api.autostart(v); setSetting({ askedAutostart: true }); })),
       api.blocked?.() && h('p', { class: 'note' }, 'Les notifications de TimeNote sont coupées sur ce téléphone : les rappels ne peuvent pas sonner.'), api.blocked?.() && h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick() { close(); api.allow(); } }, 'Autoriser les rappels')),
+      maj && [h('h3', {}, 'Mises à jour'), h('div', { class: 'ticks' }, tick('Mettre à jour TimeNote automatiquement', maj.auto, v => { api.maj.auto(v); renderNotice(); })), h('p', { class: 'note' }, `Vous avez la version ${maj.version}. Internet ne sert qu'à ces mises à jour : vos rendez-vous restent sur ce téléphone.`),
+        h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick() { close(); if (maj.prete) return api.maj.installer(); toast("Recherche d'une mise à jour…"); api.maj.chercher(); } }, maj.prete ? `Installer TimeNote ${maj.prete}` : 'Chercher maintenant'),
+          maj.accord && !maj.prete && h('button', { type: 'button', class: 'btn', onclick() { close(); api.maj.installer(); } }, "Autoriser l'installation"))],
       h('h3', {}, 'Vos données'), h('p', { class: 'note' }, `Tout reste sur ${api.phone ? 'ce téléphone' : 'cet ordinateur'}. Une copie est gardée chaque jour, pendant 30 jours.${api.phone ? " Pour passer votre agenda d'un appareil à l'autre : « Créer une sauvegarde » sur le premier, « Importer un fichier » sur le second." : ''}`), api.phone && !api.android && h('p', { class: 'note' }, "Ici, les rappels s'affichent quand TimeNote est ouvert. Pour être prévenu à tout moment, exportez l'agenda et ouvrez-le avec Calendrier."),
       h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick() { close(); importFile(); } }, 'Importer un fichier'),
         h('button', { type: 'button', class: 'btn', async onclick() { const p = await api.exportFile('TimeNote.ics', toIcs(S.data.items, S.data.calendars)); if (p) { close(); toast('Agenda exporté'); } } }, 'Exporter pour Google, Outlook, iPhone'),
@@ -192,6 +206,13 @@ let rz, w0 = 0, h0 = 0;
 new ResizeObserver(([e]) => { const { width: w, height: k } = e.contentRect; if (w === w0 && k === h0) return; w0 = w; h0 = k; clearTimeout(rz); rz = setTimeout(() => S.render(), 60); }).observe($('main'));
 api.on('changed', d => { S.data = clean(d); S.undo = []; S.redo = []; S.render(); });
 api.on('add', () => q.focus());
+api.on('retour', renderNotice);
+api.on('maj', e => { // Android : fin d'une recherche demandée, d'une installation, ou refus
+  if (e.faite) toast(`TimeNote ${e.faite} est installé`, 'Nouveautés', openNews, 10000);
+  else if (e.echec) toast(`TimeNote ${e.echec} n'a pas pu être installé.`);
+  else if (e.recherche === 'prete') toast(`TimeNote ${api.maj.etat().prete} est prêt`, 'Installer', () => api.maj.installer(), 0);
+  else toast(e.recherche === 'rien' ? 'TimeNote est à jour' : "Recherche impossible. Vérifiez la connexion à Internet.");
+});
 api.on('remind', list => { const [o] = list; toast('Rappel : ' + list.slice(0, 3).map(x => x.item.title + (x.item.allDay ? '' : ', ' + fmtTime(x.start))).join(' ; ') + (list.length > 3 ? '…' : ''), 'Voir', () => { goDay(o.start); if (!document.querySelector('dialog[open]')) openEditor(o); }, 0); });
 // Touche retour du téléphone : ferme ce qui est ouvert, sinon répond non et l'application passe à l'arrière-plan.
 window.retour = () => {
