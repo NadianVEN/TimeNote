@@ -53,10 +53,11 @@ function renderSide() {
     late.length && h('div', { class: 'late' }, h('h3', {}, `En retard (${late.length})`), h('ul', {}, late.map(row))),
     done.length && h('details', { open: !!open }, h('summary', {}, plural(done.length, 'terminée')), h('ul', {}, done.map(i => row(mk(i)))))].filter(Boolean));
 }
+const OS = api.linux ? "l'ordinateur" : 'Windows';
 function renderNotice() {
   const n = $('notice'); n.hidden = S.data.settings.askedAutostart || !S.canAutostart;
-  if (!n.hidden) n.replaceChildren(h('p', {}, h('b', {}, "Recevoir les rappels même sans ouvrir l'agenda ? "), "Il peut démarrer avec Windows, discrètement, à côté de l'horloge."),
-    h('button', { type: 'button', class: 'btn', onclick: () => setSetting({ askedAutostart: true }) }, 'Non merci'), h('button', { type: 'button', class: 'btn primary', async onclick() { const ok = await api.autostart(true); setSetting({ askedAutostart: true }); toast(ok ? "C'est fait : l'agenda démarrera avec Windows." : "Windows a refusé. Vous pouvez réessayer dans les réglages."); } }, 'Oui, démarrer avec Windows'));
+  if (!n.hidden) n.replaceChildren(h('p', {}, h('b', {}, "Recevoir les rappels même sans ouvrir l'agenda ? "), "Il peut démarrer avec " + OS + ", discrètement" + (api.linux ? '.' : ", à côté de l'horloge.")),
+    h('button', { type: 'button', class: 'btn', onclick: () => setSetting({ askedAutostart: true }) }, 'Non merci'), h('button', { type: 'button', class: 'btn primary', async onclick() { const ok = await api.autostart(true); setSetting({ askedAutostart: true }); toast(ok ? `C'est fait : l'agenda démarrera avec ${OS}.` : (api.linux ? 'Le système' : 'Windows') + " a refusé. Vous pouvez réessayer dans les réglages."); } }, 'Oui, démarrer avec ' + OS));
 }
 
 /* ---------- Navigation ---------- */
@@ -145,7 +146,7 @@ async function settings() {
     const tick = (label, on, fn) => { const i = h('input', { type: 'checkbox', checked: on, onchange: () => fn(i.checked) }); return h('label', { class: 'tick' }, i, label); }, line = (t, ...c) => h('div', { class: 'line' }, h('span', {}, t), h('div', {}, ...c));
     const rate = h('input', { type: 'number', min: 0, max: 9999, step: '0.01', class: 'rate', 'aria-label': 'Tarif horaire', placeholder: 'Aucun', value: s().rate || '', onchange() { const v = Math.round(parseFloat(rate.value) * 100) / 100; setSetting({ rate: v > 0 && v < 10000 ? v : 0 }); rate.value = s().rate || ''; } });
     const themes = h('div', { class: 'themes', role: 'radiogroup', 'aria-label': 'Thème' }), mark = () => { for (const b of themes.children) b.setAttribute('aria-checked', String(b.dataset.k === s().theme)); };
-    themes.append(...[['auto', 'Comme Windows', 'light', 'dark'], ...Object.entries(THEMES).map(([k, [name]]) => [k, name, k, k])].map(([k, name, a, b]) => h('button', { type: 'button', role: 'radio', 'data-k': k, onclick() { setSetting({ theme: k }); api.theme(k); mark(); } }, h('div', { class: 'demo' }, h('span', { 'data-theme': a }, h('i', {})), h('span', { 'data-theme': b }, h('i', {}))), name))); mark();
+    themes.append(...[['auto', api.linux ? 'Comme le système' : 'Comme Windows', 'light', 'dark'], ...Object.entries(THEMES).map(([k, [name]]) => [k, name, k, k])].map(([k, name, a, b]) => h('button', { type: 'button', role: 'radio', 'data-k': k, onclick() { setSetting({ theme: k }); api.theme(k); mark(); } }, h('div', { class: 'demo' }, h('span', { 'data-theme': a }, h('i', {})), h('span', { 'data-theme': b }, h('i', {}))), name))); mark();
     const kb = (k, t) => h('li', {}, h('kbd', {}, k), t);
     return [h('div', { class: 'sh' }, h('h2', {}, 'Réglages'), h('button', { type: 'button', class: 'ib', 'aria-label': 'Fermer', autofocus: true, onclick: () => close() }, icon('close'))), h('div', { class: 'ed-body' },
       h('h3', {}, 'Thème'), themes,
@@ -153,7 +154,7 @@ async function settings() {
       line("Durée d'un événement", sel('duration', [[30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1 h 30'], [120, '2 h']])),
       line('Tarif horaire, pour estimer la paie', rate, ' € de l\'heure'),
       h('div', { class: 'ticks' }, tick('Son des rappels', s().sound, v => setSetting({ sound: v })), tick('Jours fériés', s().holidays, v => setSetting({ holidays: v })), tick("Tâches datées dans l'agenda", s().tasks, v => setSetting({ tasks: v })),
-        S.canAutostart && tick('Démarrer avec Windows', auto, async v => { await api.autostart(v); setSetting({ askedAutostart: true }); })),
+        S.canAutostart && tick('Démarrer avec ' + OS, auto, async v => { await api.autostart(v); setSetting({ askedAutostart: true }); })),
       h('h3', {}, 'Vos données'), h('p', { class: 'note' }, 'Tout reste sur cet ordinateur. Une copie est gardée chaque jour, pendant 30 jours.'),
       h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick() { close(); importFile(); } }, 'Importer un fichier'),
         h('button', { type: 'button', class: 'btn', async onclick() { const p = await api.exportFile('TimeNote.ics', toIcs(S.data.items, S.data.calendars)); if (p) { close(); toast('Agenda exporté'); } } }, 'Exporter pour Google, Outlook, iPhone'),

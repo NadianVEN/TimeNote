@@ -10,6 +10,7 @@
     "test": "node --test test/*.test.js",
     "build": "node scripts/build.mjs",
     "installeur": "node scripts/installeur.mjs",
+    "linux": "node scripts/build.mjs linux && node scripts/linux.mjs",
     "page": "node scripts/page.mjs"
   },
   "devDependencies": {

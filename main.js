@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Tray, Menu, ipcMain, dialog, screen, nativeTheme, powerMonitor, shell, session, clipboard, ClipboardItem } from 'electron';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { clean, THEMES } from './src/lib/model.js';
@@ -7,13 +8,16 @@ import { nowMs, toMs, toDay, DAY, HOUR, MIN } from './src/lib/dates.js';
 import { dueReminders, occurrences, toggleDone } from './src/lib/recur.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), SRC = pathToFileURL(path.join(HERE, 'src') + path.sep).href;
-// Les données vivent à côté du programme, jamais dedans : le mettre à jour n'y touche pas.
-const DATA = process.env.AGENDA_DATA || (app.isPackaged ? path.join(path.dirname(process.execPath), '..', 'Données') : path.join(HERE, '.donnees'));
+const LINUX = process.platform === 'linux';
+// Les données vivent à côté du programme (sous Linux : dans le dossier personnel, ~/.local/share/TimeNote), jamais dedans : le mettre à jour n'y touche pas.
+const xdg = process.env.XDG_DATA_HOME, home = path.join(xdg && path.isAbsolute(xdg) ? xdg : path.join(os.homedir(), '.local', 'share'), 'TimeNote');
+const DATA = process.env.AGENDA_DATA || (!app.isPackaged ? path.join(HERE, '.donnees') : LINUX ? home : path.join(path.dirname(process.execPath), '..', 'Données'));
 const FILE = path.join(DATA, 'agenda.json'), REM = path.join(DATA, 'rappels.json'), BAK = path.join(DATA, 'Sauvegardes');
+if (LINUX) process.umask(0o077); // sous Linux, les autres comptes de l'ordinateur ne lisent pas l'agenda
 fs.mkdirSync(BAK, { recursive: true });
 app.setPath('userData', path.join(DATA, 'interne'));
 app.commandLine.appendSwitch('lang', 'fr');
-if (!app.requestSingleInstanceLock()) app.exit();
+if (!app.requestSingleInstanceLock() || process.argv.includes('--quit')) app.exit(); // --quit : ferme l'application déjà ouverte (menu de l'icône sous Linux)
 
 /* ---------- Fichier ---------- */
 const wait = new Int32Array(new SharedArrayBuffer(4));
@@ -44,13 +48,13 @@ const themeOf = (t = data.settings.theme) => THEMES[t] || THEMES[nativeTheme.sho
 const setTheme = t => { nativeTheme.themeSource = Object.hasOwn(THEMES, t) ? (THEMES[t][1] ? 'dark' : 'light') : 'system'; win?.setBackgroundColor(themeOf(t)[2]); rwin?.setBackgroundColor(themeOf(t)[3]); };
 let win, tray, quitting = false, winReady = false, afterReady = [];
 const web = { preload: path.join(HERE, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false, spellcheck: false };
-const iconFile = path.join(HERE, 'assets', 'icon.ico');
+const iconFile = path.join(HERE, 'assets', LINUX ? 'icon.png' : 'icon.ico');
 function createWindow(show) {
   const st = readJson(path.join(DATA, 'fenetre.json')) || {}, area = screen.getPrimaryDisplay().workAreaSize;
   const visible = st.x != null && screen.getAllDisplays().some(d => st.x < d.bounds.x + d.bounds.width - 80 && st.x + st.width > d.bounds.x + 80 && st.y >= d.bounds.y - 10 && st.y < d.bounds.y + d.bounds.height - 80);
   win = new BrowserWindow({ width: Math.min(area.width, st.width || 1320), height: Math.min(area.height, st.height || 860), ...(visible ? { x: st.x, y: st.y } : {}), minWidth: 400, minHeight: 480, show: false, title: 'TimeNote', icon: iconFile, backgroundColor: themeOf()[2], webPreferences: web });
   // Identité de la fenêtre pour la barre des tâches : sans elle, Windows garde en mémoire une ancienne icône. (Pas app.setAppUserModelId : le démarrage avec Windows en dépend.)
-  if (app.isPackaged) win.setAppDetails({ appId: 'TimeNote.Fenetre', appIconPath: process.execPath, appIconIndex: 0, relaunchCommand: `"${process.execPath}"`, relaunchDisplayName: 'TimeNote' });
+  if (app.isPackaged && !LINUX) win.setAppDetails({ appId: 'TimeNote.Fenetre', appIconPath: process.execPath, appIconIndex: 0, relaunchCommand: `"${process.execPath}"`, relaunchDisplayName: 'TimeNote' });
   if (st.max) win.once('show', () => win.maximize());
   win.loadFile(path.join(HERE, 'src', 'index.html'));
   win.on('close', e => {
@@ -109,7 +113,18 @@ handle('ready', e => {
 handle('theme', setTheme);
 handle('openFolder', () => shell.openPath(DATA));
 handle('canAutostart', () => app.isPackaged);
+// Linux : un fichier dans ~/.config/autostart, lu par tous les bureaux. « timenote » est le lanceur posé à côté du programme.
+const autoFile = path.join(app.getPath('appData'), 'autostart', 'timenote.desktop');
+function autostartLinux(v) {
+  if (v === true) {
+    const exe = path.join(path.dirname(process.execPath), 'timenote');
+    fs.mkdirSync(path.dirname(autoFile), { recursive: true });
+    fs.writeFileSync(autoFile, `[Desktop Entry]\nType=Application\nName=TimeNote\nTryExec=${exe.replace(/\\/g, '\\\\')}\nExec="${exe.replace(/["`$\\]/g, '\\$&').replace(/\\/g, '\\\\').replace(/%/g, '%%')}" --hidden\nIcon=timenote\nTerminal=false\n`);
+  } else if (v === false) fs.rmSync(autoFile, { force: true });
+  try { return !/^(Hidden=true|X-GNOME-Autostart-enabled=false)$/m.test(fs.readFileSync(autoFile, 'utf8')); } catch { return false; }
+}
 handle('autostart', (v, e) => {
+  if (LINUX) return autostartLinux(app.isPackaged ? v : undefined);
   const o = { args: ['--hidden'] };
   if (typeof v === 'boolean' && app.isPackaged) app.setLoginItemSettings({ openAtLogin: v, ...o });
   return app.getLoginItemSettings(o).openAtLogin;
@@ -154,7 +169,7 @@ handle('reminderAct', (id, key, act) => {
 });
 
 /* ---------- Démarrage ---------- */
-app.on('second-instance', () => open());
+app.on('second-instance', (_e, argv) => argv.includes('--quit') ? app.quit() : open());
 app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => {});
 app.on('web-contents-created', (_e, c) => { c.setWindowOpenHandler(() => ({ action: 'deny' })); c.on('will-navigate', e => e.preventDefault()); });

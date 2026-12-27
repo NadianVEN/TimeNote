@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/banniere-sombre.png">
-    <img src="docs/banniere-clair.png" alt="TimeNote : écrivez votre rendez-vous, il se range tout seul. Pour Windows, en français, sans internet et sans compte.">
+    <img src="docs/banniere-clair.png" alt="TimeNote : écrivez votre rendez-vous, il se range tout seul. Pour Windows et Linux, en français, sans internet et sans compte.">
   </picture>
 </h1>
 
@@ -42,7 +42,7 @@ En image, par mail ou par un lien qui s'ouvre sur un téléphone, sans rien inst
 
 ## Huit thèmes
 
-Clair, sombre, noir, océan, forêt, violet, rose ou sable. L'agenda peut aussi suivre le thème de Windows.
+Clair, sombre, noir, océan, forêt, violet, rose ou sable. L'agenda peut aussi suivre le thème de l'ordinateur.
 
 <p align="center"><img src="docs/themes.png" width="840" alt="La même semaine découpée en huit bandes, une par thème"></p>
 
@@ -57,11 +57,13 @@ Clair, sombre, noir, océan, forêt, violet, rose ou sable. L'agenda peut aussi 
 
 ## Vos rendez-vous restent chez vous
 
-Pas de compte, pas de publicité. Les rendez-vous sont enregistrés sur l'ordinateur, dans le dossier `Données`, à côté du programme. Rien ne part sans vous : une semaine n'est partagée que si vous l'envoyez.
+Pas de compte, pas de publicité. Les rendez-vous sont enregistrés sur l'ordinateur, dans le dossier `Données`, à côté du programme (sous Linux, dans `~/.local/share/TimeNote`). Rien ne part sans vous : une semaine n'est partagée que si vous l'envoyez.
 
 Avec le lien, la semaine est écrite dans le lien lui-même, sans être stockée en ligne. Toute personne qui a le lien peut donc la lire.
 
 ## Installer
+
+### Windows
 
 **[Télécharger TimeNote 1.1](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-installation.exe)** (108 Mo, pour Windows 10 ou 11 en 64 bits)
 
@@ -73,7 +75,23 @@ L'application n'est pas signée : Windows peut afficher « Windows a protégé
 
 Vous aviez « Mon agenda 1.0 » ? C'est la même application, sous son nouveau nom. Quittez l'ancienne (clic droit sur l'icône près de l'horloge), puis copiez son dossier `Données` dans le dossier `TimeNote` (par défaut, dans votre dossier utilisateur), à côté d'`Application`, avant d'ouvrir la nouvelle.
 
-Pour la fabriquer soi-même, avec [Node.js](https://nodejs.org) : `npm install`, puis `npm run build`. Pour le programme d'installation, ajoutez [Inno Setup 6](https://jrsoftware.org/isinfo.php), puis `npm run installeur`.
+### Linux
+
+**[Télécharger TimeNote 1.1 pour Ubuntu, Debian ou Mint](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-linux.deb)** (124 Mo, 64 bits)
+
+Dans le dossier où se trouve le fichier téléchargé, ouvrez un terminal et tapez :
+
+```
+sudo apt install ./TimeNote-1.1.0-linux.deb
+```
+
+TimeNote apparaît ensuite avec les autres applications. Pour la retirer : `sudo apt remove timenote`. Vos rendez-vous restent en place.
+
+Autre distribution (Fedora, Arch…) : prenez l'[archive](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-linux.tar.gz) (124 Mo), extrayez-la et lancez `./timenote` dans son dossier, depuis un terminal. Sur Ubuntu, préférez le fichier `.deb` : le système y bloque l'archive.
+
+### Depuis le code
+
+Pour la fabriquer soi-même, avec [Node.js](https://nodejs.org) : `npm install`, puis `npm run build` pour Windows ou `npm run linux` pour Linux. Pour le programme d'installation Windows, ajoutez [Inno Setup 6](https://jrsoftware.org/isinfo.php), puis `npm run installeur`.
 
 <details>
 <summary><b>Pour les développeurs</b> : tests et organisation</summary>
