@@ -64,7 +64,7 @@ Clair, sombre, noir, océan, forêt, violet, rose ou sable. L'agenda peut aussi 
 - **Tâches** : avec une date, ou dans la liste « À faire, sans date ».
 - **Google, Outlook, iPhone** : import et export au format `.ics`.
 - **Sauvegarde** : une par jour, automatique ; les 30 dernières sont gardées.
-- **Nouveautés** : le bouton « MAJ », en haut à droite, liste ce qui a changé.
+- **Nouveautés** : le bouton « MAJ », en haut à droite, donne le numéro de version et ce qui a changé dans chacune.
 
 ## Vos rendez-vous restent chez vous
 
@@ -76,11 +76,11 @@ Avec le lien, la semaine est écrite dans le lien lui-même, sans être stockée
 
 ### Windows
 
-**[Télécharger TimeNote 1.1](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-installation.exe)** (108 Mo, pour Windows 10 ou 11 en 64 bits)
+**[Télécharger TimeNote 1.2](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.0/TimeNote-1.2.0-installation.exe)** (108 Mo, pour Windows 10 ou 11 en 64 bits)
 
 Double-cliquez sur le fichier téléchargé et suivez les étapes. Il ne faut pas de compte administrateur, et vos rendez-vous restent en place si vous réinstallez ou désinstallez.
 
-Sans installation : prenez le [fichier zip](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-windows.zip) (146 Mo), clic droit puis « Extraire tout », et ouvrez `TimeNote`, `Application`, `TimeNote.exe`.
+Sans installation : prenez le [fichier zip](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.0/TimeNote-1.2.0-windows.zip) (146 Mo), clic droit puis « Extraire tout », et ouvrez `TimeNote`, `Application`, `TimeNote.exe`.
 
 L'application n'est pas signée : Windows peut afficher « Windows a protégé votre ordinateur ». Pour l'ouvrir quand même, cliquez sur « Informations complémentaires », puis « Exécuter quand même ».
 
@@ -88,17 +88,17 @@ Vous aviez « Mon agenda 1.0 » ? C'est la même application, sous son nouvea
 
 ### Linux
 
-**[Télécharger TimeNote 1.1 pour Ubuntu, Debian ou Mint](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-linux.deb)** (124 Mo, 64 bits)
+**[Télécharger TimeNote 1.2 pour Ubuntu, Debian ou Mint](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.0/TimeNote-1.2.0-linux.deb)** (124 Mo, 64 bits)
 
 Dans le dossier où se trouve le fichier téléchargé, ouvrez un terminal et tapez :
 
 ```
-sudo apt install ./TimeNote-1.1.0-linux.deb
+sudo apt install ./TimeNote-1.2.0-linux.deb
 ```
 
 TimeNote apparaît ensuite avec les autres applications. Pour la retirer : `sudo apt remove timenote`. Vos rendez-vous restent en place.
 
-Autre distribution (Fedora, Arch…) : prenez l'[archive](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-linux.tar.gz) (124 Mo), extrayez-la et lancez `./timenote` dans son dossier, depuis un terminal. Sur Ubuntu, préférez le fichier `.deb` : le système y bloque l'archive.
+Autre distribution (Fedora, Arch…) : prenez l'[archive](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.0/TimeNote-1.2.0-linux.tar.gz) (124 Mo), extrayez-la et lancez `./timenote` dans son dossier, depuis un terminal. Sur Ubuntu, préférez le fichier `.deb` : le système y bloque l'archive.
 
 ### Android
 
