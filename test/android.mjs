@@ -1,6 +1,6 @@
-// La vraie application sur un Android virtuel déjà démarré (adb dans le PATH) : node test/android.mjs <apk d'essai> <dossier des captures>
+// La vraie application sur un Android virtuel déjà démarré (adb dans le PATH) : node test/android.mjs <apk d'essai> <dossier des captures> <apk public signé avec la même clé>
 import { _android } from 'playwright-core'; import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
-const [apk, out] = process.argv.slice(2), PKG = 'io.github.nadianven.timenote'; fs.mkdirSync(out, { recursive: true });
+const [apk, out, pub] = process.argv.slice(2), PKG = 'io.github.nadianven.timenote'; fs.mkdirSync(out, { recursive: true });
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 27 }), sh = c => adb('shell', c).toString().trim(), sleep = ms => new Promise(r => setTimeout(r, ms));
 let ok = 0, ko = 0; const check = (n, c, x = '') => { c ? ok++ : ko++; console.log(c ? 'ok   ' : 'RATÉ ', n, c ? '' : String(x).slice(0, 1500)); };
 const shot = n => fs.writeFileSync(path.join(out, n + '.png'), adb('exec-out', 'screencap', '-p'));
@@ -66,5 +66,11 @@ const file = sh('ls /sdcard/Download /sdcard/Documents 2>/dev/null | grep Sauveg
 await add('réunion demain 11h rappel 10 min avant'); sh('am force-stop ' + PKG); open(); await sleep(3000); p = await page(); await p.waitForSelector('#q'); check('tout est là après un arrêt forcé', (await saved()).length === 3);
 await closed(); await device.close(); adb('reboot'); await sleep(8000); adb('wait-for-device'); await until(() => sh('getprop sys.boot_completed') === '1', 180); await sleep(20000); await ready(); sh('input keyevent 82'); await sleep(3000);
 await clock('2027-03-13T10:50:10'); check('rappel après un redémarrage', await until(() => /réunion/i.test(notes()), 60), sh(`dumpsys alarm | grep -A4 ${PKG} | head -20 || true`));
+
+// La version publique (sans les outils d'essai), installée par-dessus comme une mise à jour : elle s'ouvre et garde tout
+if (pub) {
+  await closed(); adb('install', '-r', pub); check('version publique : sans outils d’essai', !/DEBUGGABLE/.test(sh('dumpsys package ' + PKG)));
+  open(); check('version publique : ouverte avec les rendez-vous', await until(() => screen().split('<node').some(n => n.includes(PKG) && /réunion/i.test(n)), 30), screen()); shot('10-version-publique');
+}
 const crash = sh('logcat -d').split('\n').filter(l => /FATAL EXCEPTION|TimeNote:|AndroidRuntime.*nadianven/.test(l)); check('aucun plantage', !crash.length, crash.join('\n'));
 console.log(`${ok} réussis, ${ko} ratés`); process.exit(ko ? 1 : 0);
