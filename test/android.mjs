@@ -12,6 +12,8 @@ const front = () => /(?:topResumedActivity|mResumedActivity|ResumedActivity).*?u
 const notes = () => sh('dumpsys notification --noredact').split('NotificationRecord(').filter(x => x.includes('pkg=' + PKG)).join('\n');
 const clock = async s => { sh(`cmd alarm set-time ${Date.parse(s + '+01:00')}`); await sleep(1500); };
 const open = () => sh(`am start -W -n ${PKG}/.Ecran`), shade = on => sh('cmd statusbar ' + (on ? 'expand-notifications' : 'collapse'));
+// Le journal est vidé par un redémarrage : à lire avant et après. Android demande une icône de page web que l'application n'a pas : sans effet.
+const noCrash = n => { const l = sh('logcat -d').split('\n').filter(l => /FATAL EXCEPTION|TimeNote:|AndroidRuntime.*nadianven/.test(l) && !/favicon\.ico/.test(l)); check(n, !l.length, l.join('\n')); };
 
 const [device] = await _android.devices(), sdk = +sh('getprop ro.build.version.sdk'), engine = parseInt(/\(com[^,]+, (\d+)/.exec(sh('dumpsys webviewupdate'))?.[1]); console.log('Android', sdk, 'moteur web', engine);
 // Droits complets et heure de Paris : à refaire après un redémarrage. Android 15 refuse « adb root » tant qu'il n'est pas tout à fait prêt.
@@ -64,7 +66,7 @@ const file = sh('ls /sdcard/Download /sdcard/Documents 2>/dev/null | grep Sauveg
 
 // Tout reste après un arrêt forcé, et les rappels survivent à un redémarrage du téléphone
 await add('réunion demain 11h rappel 10 min avant'); sh('am force-stop ' + PKG); open(); await sleep(3000); p = await page(); await p.waitForSelector('#q'); check('tout est là après un arrêt forcé', (await saved()).length === 3);
-await closed(); await device.close(); adb('reboot'); await sleep(8000); adb('wait-for-device'); await until(() => sh('getprop sys.boot_completed') === '1', 180); await sleep(20000); await ready(); sh('input keyevent 82'); await sleep(3000);
+noCrash('aucun plantage avant le redémarrage'); await closed(); await device.close(); adb('reboot'); await sleep(8000); adb('wait-for-device'); await until(() => sh('getprop sys.boot_completed') === '1', 180); await sleep(20000); await ready(); sh('input keyevent 82'); await sleep(3000);
 await clock('2027-03-13T10:50:10'); check('rappel après un redémarrage', await until(() => /réunion/i.test(notes()), 60), sh(`dumpsys alarm | grep -A4 ${PKG} | head -20 || true`));
 
 // La version publique (sans les outils d'essai), installée par-dessus comme une mise à jour : elle s'ouvre et garde tout
@@ -72,5 +74,5 @@ if (pub) {
   await closed(); adb('install', '-r', pub); check('version publique : sans outils d’essai', !/DEBUGGABLE/.test(sh('dumpsys package ' + PKG)));
   open(); check('version publique : ouverte avec les rendez-vous', await until(() => screen().split('<node').some(n => n.includes(PKG) && /réunion/i.test(n)), 30), screen()); shot('10-version-publique');
 }
-const crash = sh('logcat -d').split('\n').filter(l => /FATAL EXCEPTION|TimeNote:|AndroidRuntime.*nadianven/.test(l)); check('aucun plantage', !crash.length, crash.join('\n'));
+noCrash('aucun plantage après');
 console.log(`${ok} réussis, ${ko} ratés`); process.exit(ko ? 1 : 0);
