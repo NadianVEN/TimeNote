@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/banniere-sombre.png">
-    <img src="docs/banniere-clair.png" alt="TimeNote : écrivez votre rendez-vous, il se range tout seul. Pour Windows, Linux, Android et iPhone, en français, sans internet et sans compte.">
+    <img src="docs/banniere-clair.png" alt="TimeNote : écrivez votre rendez-vous, il se range tout seul. Pour Windows, Linux, Android et iPhone, en français, sans compte et sans publicité.">
   </picture>
 </h1>
 
@@ -68,7 +68,7 @@ Clair, sombre, noir, océan, forêt, violet, rose ou sable. L'agenda peut aussi 
 
 ## Vos rendez-vous restent chez vous
 
-Pas de compte, pas de publicité. Les rendez-vous sont enregistrés sur l'ordinateur, dans le dossier `Données`, à côté du programme (sous Linux, dans `~/.local/share/TimeNote`). Sur Android, ils restent dans l'application, qui n'a pas accès à internet. Sur iPhone, ils restent dans le téléphone. Rien ne part sans vous : une semaine n'est partagée que si vous l'envoyez.
+Pas de compte, pas de publicité. Les rendez-vous sont enregistrés sur l'ordinateur, dans le dossier `Données`, à côté du programme (sous Linux, dans `~/.local/share/TimeNote`). Sur Android, ils restent dans l'application, qui ne va sur internet que pour chercher ses mises à jour sur GitHub. Sur iPhone, ils restent dans le téléphone. Rien ne part sans vous : une semaine n'est partagée que si vous l'envoyez.
 
 Avec le lien, la semaine est écrite dans le lien lui-même, sans être stockée en ligne. Toute personne qui a le lien peut donc la lire.
 
@@ -102,13 +102,17 @@ Autre distribution (Fedora, Arch…) : prenez l'[archive](https://github.com/Nad
 
 ### Android
 
-**[Télécharger TimeNote 1.1 pour Android](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-android.apk)** (158 Ko, pour Android 8 ou plus récent)
+**[Télécharger TimeNote 1.2 pour Android](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.0/TimeNote-1.2.0-android.apk)** (162 Ko, pour Android 8 ou plus récent)
 
 1. Ouvrez ce lien sur le téléphone, puis touchez le fichier téléchargé.
 2. L'application ne vient pas du Play Store : Android demande d'autoriser le navigateur à installer des applications. Acceptez, puis touchez « Installer ».
 3. À la première ouverture, autorisez les notifications, sinon les rappels ne peuvent pas sonner.
 
 Si TimeNote affiche « Mise à jour nécessaire », mettez à jour « Android System WebView » dans le Play Store, puis rouvrez l'application.
+
+TimeNote cherche ensuite les nouvelles versions une fois par jour et les installe par-dessus, en gardant vos rendez-vous. La première fois, Android demande d'autoriser TimeNote à installer des applications. À partir d'Android 12, le reste se fait normalement tout seul ; avant, il faut confirmer chaque mise à jour. Tout cela se désactive dans les réglages.
+
+La version 1.1 ne se met pas à jour seule : installez la 1.2 par-dessus, sans désinstaller l'ancienne.
 
 Désinstaller l'application peut effacer l'agenda du téléphone. Avant, créez une sauvegarde depuis les réglages.
 
