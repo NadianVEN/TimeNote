@@ -12,8 +12,8 @@ const front = () => /(?:topResumedActivity|mResumedActivity|ResumedActivity).*?u
 const notes = () => sh('dumpsys notification --noredact').split('NotificationRecord(').filter(x => x.includes('pkg=' + PKG)).join('\n');
 const clock = async s => { sh(`cmd alarm set-time ${Date.parse(s + '+01:00')}`); await sleep(1500); };
 const open = () => sh(`am start -W -n ${PKG}/.Ecran`), shade = on => sh('cmd statusbar ' + (on ? 'expand-notifications' : 'collapse'));
-// Le journal est vidé par un redémarrage : à lire avant et après. Android demande une icône de page web que l'application n'a pas : sans effet.
-const noCrash = n => { const l = sh('logcat -d').split('\n').filter(l => /FATAL EXCEPTION|TimeNote:|AndroidRuntime.*nadianven/.test(l) && !/favicon\.ico|fichier abîmé|recherche de mise à jour : java\.net\.ConnectException/.test(l)); check(n, !l.length, l.join('\n')); };
+// Le journal est vidé par un redémarrage : à lire avant et après. Android demande une icône de page web que l'application n'a pas : sans effet. « UiAutomation » : l'outil d'Android qui lit l'écran pour cet essai, pas l'application.
+const noCrash = n => { const l = sh('logcat -d').split('\n').filter(l => /FATAL EXCEPTION|TimeNote:|AndroidRuntime.*nadianven/.test(l) && !/favicon\.ico|FATAL EXCEPTION: UiAutomation$|fichier abîmé|recherche de mise à jour : java\.net\.ConnectException/.test(l)); check(n, !l.length, l.join('\n')); };
 
 const sdk = +sh('getprop ro.build.version.sdk'), engine = parseInt(/\(com[^,]+, (\d+)/.exec(sh('dumpsys webviewupdate'))?.[1]); console.log('Android', sdk, 'moteur web', engine);
 // Droits complets et heure de Paris : à refaire après un redémarrage. Android 15 refuse « adb root » tant qu'il n'est pas tout à fait prêt.
