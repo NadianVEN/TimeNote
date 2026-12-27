@@ -12,9 +12,12 @@ const jdk = /java\.home = (.+)/.exec(spawnSync(process.env.JAVA_HOME ? path.join
 const bin = n => process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin', n) : n;
 const walk = (d, ext) => fs.readdirSync(d, { recursive: true }).filter(f => f.endsWith(ext)).map(f => path.join(d, f));
 
+async function telecharger(url) { // un site chargé répond parfois « plus tard » (429, 5xx)
+  for (let i = 1; ; i++) { const r = await fetch(url); if (r.ok) return Buffer.from(await r.arrayBuffer()); if (i === 5 || (r.status !== 429 && r.status < 500)) throw new Error(url + ' : ' + r.status); await new Promise(ok => setTimeout(ok, i * 10000)); }
+}
 async function tool(name, url, sha) {
   const f = path.join(tools, name, name + '.jar'), sum = () => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-  if (!fs.existsSync(f)) { console.log('téléchargement :', url); const r = await fetch(url); if (!r.ok) throw new Error(url + ' : ' + r.status); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(await r.arrayBuffer())); }
+  if (!fs.existsSync(f)) { console.log('téléchargement :', url); const b = await telecharger(url); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, b); }
   if (sum() !== sha) { fs.rmSync(f); throw new Error(name + ' : fichier abîmé ou modifié, retiré. Relancez.'); }
   return f;
 }
