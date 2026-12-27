@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/banniere-sombre.png">
-    <img src="docs/banniere-clair.png" alt="TimeNote : écrivez votre rendez-vous, il se range tout seul. Pour Windows, Linux et Android, en français, sans internet et sans compte.">
+    <img src="docs/banniere-clair.png" alt="TimeNote : écrivez votre rendez-vous, il se range tout seul. Pour Windows, Linux, Android et iPhone, en français, sans internet et sans compte.">
   </picture>
 </h1>
 
