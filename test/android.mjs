@@ -14,9 +14,11 @@ const clock = async s => { sh(`cmd alarm set-time ${Date.parse(s + '+01:00')}`);
 const open = () => sh(`am start -W -n ${PKG}/.Ecran`), shade = on => sh('cmd statusbar ' + (on ? 'expand-notifications' : 'collapse'));
 
 const [device] = await _android.devices(), sdk = +sh('getprop ro.build.version.sdk'), engine = parseInt(/\(com[^,]+, (\d+)/.exec(sh('dumpsys webviewupdate'))?.[1]); console.log('Android', sdk, 'moteur web', engine);
-adb('root'); await sleep(3000); adb('wait-for-device'); sh('settings put global auto_time 0; settings put global auto_time_zone 0; setprop persist.sys.timezone Europe/Paris');
+// Droits complets et heure de Paris : à refaire après un redémarrage. Android 15 refuse « adb root » tant qu'il n'est pas tout à fait prêt.
+const ready = async () => { if (!await until(async () => { if (sh('id -u') === '0') return true; adb('root'); await sleep(3000); adb('wait-for-device'); return sh('id -u') === '0'; }, 60)) throw new Error('adb root refusé'); sh('settings put global auto_time 0; settings put global auto_time_zone 0; cmd alarm set-timezone Europe/Paris'); await until(() => sh('date +%Z') !== 'GMT', 10); console.log('fuseau', sh('getprop persist.sys.timezone; date')); };
+await ready();
 adb('install', '-r', apk); check('installée, sans accès à Internet', !/android\.permission\.INTERNET/.test(sh('dumpsys package ' + PKG)));
-sh('logcat -c'); open(); await sleep(5000); shot('1-ouverture');
+try { sh('logcat -c'); } catch { /* Android 8 refuse parfois : journal gardé */ } open(); await sleep(5000); shot('1-ouverture');
 if (engine < 123) { // vieux moteur : un message, pas une page blanche ni un plantage
   check('message de mise à jour', /WebView/.test(screen())); check('aucun plantage', !/FATAL EXCEPTION/.test(sh('logcat -d'))); console.log(`${ok} réussis, ${ko} ratés`); await device.close(); process.exit(ko ? 1 : 0);
 }
@@ -34,7 +36,7 @@ check('enregistré dans le téléphone', (await saved()).length === 1); check('f
 check('alarme réglée', sh('dumpsys alarm').includes(PKG + '/.Recepteur') || sh('dumpsys alarm').includes(PKG));
 
 // Application fermée : le rappel doit sonner quand même
-const closed = async () => { sh('input keyevent HOME'); await sleep(1500); sh('am kill ' + PKG); await sleep(1500); return !sh(`pidof ${PKG} || true`); };
+const closed = async () => { sh('input keyevent HOME'); await sleep(1500); return until(() => { const id = sh(`pidof ${PKG} || true`); if (id) sh('kill -9 ' + id); return !id; }, 10); }; // comme Android quand il manque de mémoire
 check('application fermée', await closed()); await clock('2027-03-11T08:29:50');
 check("rien avant l'heure", !/appeler Paul/i.test(notes())); check('rappel annoncé, application fermée', await until(() => /appeler Paul/i.test(notes()), 40), notes());
 shade(true); await sleep(2000); shot('3-rappel'); check('texte du rappel', /Aujourd.hui à 09:00/.test(notes()), notes().slice(0, 1500));
@@ -45,22 +47,24 @@ shade(true); await sleep(1500); if (!spot(screen(), /^(Fait|FAIT)$/)) await pres
 open(); await sleep(3000); p = await page(); await p.waitForSelector('#q'); check('tâche cochée dans l\'agenda', await until(async () => (await saved())[0].done, 10), JSON.stringify(await saved()));
 
 // Toucher le rappel ouvre la fiche ; retour la ferme, puis quitte
-await add('dentiste demain 15h rappel 1 h avant'); await closed(); await clock('2027-03-12T14:00:20'); check('deuxième rappel', await until(() => /dentiste/i.test(notes()), 40), notes());
+await add('dentiste demain 15h rappel 1 h avant'); check('fermée une deuxième fois', await closed()); await clock('2027-03-12T14:00:20'); check('deuxième rappel', await until(() => /dentiste/i.test(notes()), 40), notes());
 shade(true); await sleep(1500); check('toucher le rappel', await press(/dentiste/i)); await sleep(5000); p = await page(); check('la fiche est ouverte', await until(() => p.locator('dialog[open]').count(), 10)); shot('4-fiche');
+check('boutons de la fiche entiers', await p.evaluate(() => { const d = document.querySelector('dialog[open]').getBoundingClientRect(); return [...document.querySelectorAll('dialog[open] .foot .btn')].every(e => e.getBoundingClientRect().right < d.right - 8); }));
 sh('input keyevent BACK'); await sleep(1000); check('retour ferme la fiche', !await p.locator('dialog[open]').count() && front().includes(PKG), front()); sh('input keyevent BACK'); await sleep(1500); check('retour quitte', !front().includes(PKG), front());
 
 // Raccourci, clavier, sombre, image, fichiers
-sh(`am start -a ${PKG}.AJOUTER -n ${PKG}/.Ecran`); await sleep(2500); check('raccourci « Ajouter »', await p.locator('dialog[open]').count() === 1); shot('5-ajouter'); await p.evaluate(() => retour()); await sleep(500);
+sh(`am start -a ${PKG}.AJOUTER -n ${PKG}/.Ecran`); await sleep(2500); check('raccourci « Ajouter »', await until(() => p.evaluate(() => document.activeElement?.id === 'q'), 8), await p.evaluate(() => document.activeElement?.outerHTML.slice(0, 200))); shot('5-ajouter'); await p.evaluate(() => retour()); await sleep(500);
 const high = await p.evaluate(() => innerHeight), b = await p.locator('#q').boundingBox(), ratio = await p.evaluate(() => devicePixelRatio), top = await p.evaluate(() => screen.height * devicePixelRatio) - high * ratio;
 sh(`input tap ${Math.round((b.x + b.width / 2) * ratio)} ${Math.round((b.y + b.height / 2) * ratio + Math.min(top, 60 * ratio) / 2)}`); await sleep(2500); shot('6-clavier'); console.log('hauteur', high, 'avec clavier', await p.evaluate(() => innerHeight)); if (/mInputShown=true/.test(sh('dumpsys input_method'))) sh('input keyevent BACK'); await sleep(1000);
-sh('cmd uimode night yes'); await sleep(2500); check('sombre suivi', await p.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)); shot('7-sombre'); sh('cmd uimode night no'); await sleep(1500);
+sh('cmd uimode night yes'); await sleep(2500); const paper = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor), light = c => Math.min(...c.match(/[\d.]+/g).slice(0, 3).map(Number)) > 200;
+const deep = await paper(); check('sombre suivi', !light(deep), deep + ' ' + sh('cmd uimode night')); shot('7-sombre'); sh('cmd uimode night no'); await sleep(2500); check('retour au clair', light(await paper()), await paper());
 await p.locator('#share').click(); await sleep(1500); await p.locator('dialog button', { hasText: "Envoyer l'image" }).click(); await sleep(4000); shot('8-envoi'); check("choix de l'application pour envoyer", /chooser|resolver|intentresolver/i.test(front()), front()); sh('input keyevent BACK'); await sleep(1500); await p.evaluate(() => { while (retour()); });
 await p.locator('#settings').click(); await p.locator('dialog button', { hasText: 'Créer une sauvegarde' }).click(); await sleep(3000); shot('9-sauvegarde'); check('enregistrer le fichier', await press(/^(save|enregistrer)$/i)); await sleep(3000);
 const file = sh('ls /sdcard/Download /sdcard/Documents 2>/dev/null | grep Sauvegarde || true'), found = file && sh(`cat "/sdcard/Download/${file}" 2>/dev/null || cat "/sdcard/Documents/${file}"`); check('sauvegarde complète', found && JSON.parse(found).items.length === 2, file);
 
 // Tout reste après un arrêt forcé, et les rappels survivent à un redémarrage du téléphone
 await add('réunion demain 11h rappel 10 min avant'); sh('am force-stop ' + PKG); open(); await sleep(3000); p = await page(); await p.waitForSelector('#q'); check('tout est là après un arrêt forcé', (await saved()).length === 3);
-await closed(); await device.close(); adb('reboot'); await sleep(8000); adb('wait-for-device'); await until(() => sh('getprop sys.boot_completed') === '1', 180); adb('root'); await sleep(3000); adb('wait-for-device'); sh('input keyevent 82'); await sleep(20000);
+await closed(); await device.close(); adb('reboot'); await sleep(8000); adb('wait-for-device'); await until(() => sh('getprop sys.boot_completed') === '1', 180); await sleep(20000); await ready(); sh('input keyevent 82'); await sleep(3000);
 await clock('2027-03-13T10:50:10'); check('rappel après un redémarrage', await until(() => /réunion/i.test(notes()), 60), sh(`dumpsys alarm | grep -A4 ${PKG} | head -20 || true`));
 const crash = sh('logcat -d').split('\n').filter(l => /FATAL EXCEPTION|TimeNote:|AndroidRuntime.*nadianven/.test(l)); check('aucun plantage', !crash.length, crash.join('\n'));
 console.log(`${ok} réussis, ${ko} ratés`); process.exit(ko ? 1 : 0);

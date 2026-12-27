@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -65,8 +66,7 @@ public final class Ecran extends Activity {
       if (Build.VERSION.SDK_INT >= 30) { Insets m = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(m.left, m.top, m.right, m.bottom); return WindowInsets.CONSUMED; }
       v.setPadding(i.getSystemWindowInsetLeft(), i.getSystemWindowInsetTop(), i.getSystemWindowInsetRight(), i.getSystemWindowInsetBottom()); return i.consumeSystemWindowInsets();
     });
-    boolean nuit = (getResources().getConfiguration().uiMode & 0x30) == 0x20;
-    setContentView(cadre); peindre(getPreferences(MODE_PRIVATE).getInt("fond", getColor(R.color.fond)), getPreferences(MODE_PRIVATE).getBoolean("sombre", nuit));
+    setContentView(cadre); peindre(getPreferences(MODE_PRIVATE).getInt("fond", getColor(R.color.fond)), getPreferences(MODE_PRIVATE).getBoolean("sombre", nuit()));
     ouvrirAgenda(); if (b == null) traiter(getIntent());
   }
 
@@ -120,6 +120,8 @@ public final class Ecran extends Activity {
       else if (Rappels.OUVRIR.equals(i.getAction())) Rappels.evenement(this, new JSONObject().put("type", "open").put("id", i.getStringExtra("id")).put("key", i.getStringExtra("key")));
     } catch (JSONException e) { Log.e("TimeNote", "ouverture", e); }
   }
+  private boolean nuit() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
+  @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); web.evaluateJavascript("window.theme && theme()", null); }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); traiter(i); }
   @Override protected void onResume() { super.onResume(); visible = this; web.onResume(); Rappels.passer(this); signaler(); }
   @Override protected void onPause() { visible = null; web.onPause(); super.onPause(); }
@@ -167,6 +169,7 @@ public final class Ecran extends Activity {
       getPreferences(MODE_PRIVATE).edit().putBoolean("demande", true).apply(); // une seule fois, au premier rappel
       runOnUiThread(() -> requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, PREVENIR));
     }
+    @JavascriptInterface public boolean nuit() { return Ecran.this.nuit(); }
     @JavascriptInterface public boolean bloque() { return !c.getSystemService(NotificationManager.class).areNotificationsEnabled(); }
     @JavascriptInterface public void autoriser() { runOnUiThread(() -> lancer(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()), PREVENIR)); }
     @JavascriptInterface public void enregistrer(String nom, String mime, String base64) {

@@ -112,6 +112,8 @@ if (!window.agenda) {
   const api = window.agenda = P ? android() : web();
   document.documentElement.classList.add('phone');
   const system = matchMedia('(prefers-color-scheme: dark)');
-  api.theme = async k => { const name = THEMES[k] ? k : system.matches ? 'dark' : 'light', [, dark, desk] = THEMES[name] || [, name === 'dark']; api.paint(desk || getComputedStyle(document.body).backgroundColor, !!dark); };
-  system.addEventListener('change', () => { if (data) api.theme(data.settings.theme); });
+  // Android change de thème sans prévenir la page : c'est l'application qui le dit (Ecran.java), et la page le suit sans se recharger.
+  const dark = () => P ? P.nuit() : system.matches, again = () => { if (data) api.theme(data.settings.theme); };
+  api.theme = async k => { const name = THEMES[k] ? k : dark() ? 'dark' : 'light', [, deep, desk] = THEMES[name] || [, name === 'dark']; if (P) document.documentElement.style.colorScheme = THEMES[k] ? '' : name; api.paint(desk || getComputedStyle(document.body).backgroundColor, !!deep); };
+  if (P) window.theme = again; else system.addEventListener('change', again);
 }

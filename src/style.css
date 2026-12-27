@@ -188,6 +188,7 @@ dialog { margin: auto; border: 1px solid var(--rule); border-radius: 14px; paddi
   .bar2 { gap: 8px 4px; } .bar2 > .grow, #sub { display: none; } h1 { font-size: 19px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nav .btn { padding: 0 8px; } .nav .ib { width: 38px; } #views { flex: 1 0 100%; margin: 0; } #views button { flex: 1; } .tg-all .gut { font-size: 10.5px; padding-right: 4px; }
 }
+@media (max-width: 480px) { .foot { flex-wrap: wrap; } .foot:has(.quiet) .grow { flex-basis: 100%; } .foot:has(.quiet) .btn:not(.quiet) { flex: 1; } } /* fiche existante : supprimer et dupliquer au-dessus, annuler et enregistrer en dessous */
 @media (max-width: 350px) { .nav .ib { width: 30px; } h1 { font-size: 18px; } }
 /* Au doigt : des cibles plus larges, et ce que la souris révélait reste visible. 16 px dans les champs évite que l'iPhone agrandisse la page. */
 #cals .ib:focus-visible, #shifts .ib:focus-visible { opacity: 1; }

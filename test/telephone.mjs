@@ -24,6 +24,12 @@ const over = page => page.evaluate(() => { const w = innerWidth; return [documen
   await page.locator('#hintbox button[type=submit]').tap(); await page.waitForTimeout(300);
   check('ajout rangé', (await stored(page)).items.some(i => i.title.toLowerCase() === 'dentiste')); await shot(page, 'semaine'); check('semaine : rien ne dépasse', !(await over(page)).length, await over(page));
   await page.reload(); await page.waitForTimeout(600); check('retrouvé après fermeture', (await page.locator('.ev', { hasText: /dentiste/i }).count()) > 0);
+  for (const width of [390, 320]) { // fiche existante : quatre boutons en bas, tous entiers
+    await page.setViewportSize({ width, height: 844 }); await page.waitForTimeout(200); await page.locator('.ev', { hasText: /dentiste/i }).first().tap(); await page.waitForTimeout(400); await shot(page, 'fiche-' + width);
+    const cut = await page.evaluate(() => { const d = document.querySelector('dialog[open]').getBoundingClientRect(), b = [...document.querySelectorAll('dialog[open] .foot .btn')]; return b.length === 4 ? b.filter(e => { const r = e.getBoundingClientRect(); return r.right > d.right - 8 || r.left < d.left + 8 || e.scrollWidth > e.clientWidth + 1; }).map(e => e.textContent) : ['boutons : ' + b.length]; });
+    check('fiche existante, boutons entiers à ' + width, !cut.length, cut); await page.evaluate(() => retour()); await page.waitForTimeout(300);
+  }
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);
   // appui dans la grille = créer ; glisser = défiler
   const col = await page.locator('.col').first().boundingBox(), sc = await page.locator('.tg-scroll').boundingBox(), y = sc.y + sc.height * .6;
   const cdp = await ctx.newCDPSession(page), top0 = await page.evaluate(() => document.querySelector('.tg-scroll').scrollTop);
@@ -69,7 +75,7 @@ const over = page => page.evaluate(() => { const w = innerWidth; return [documen
 
 /* ---------- Android : le pont Java est imité ---------- */
 {
-  const fake = () => { const log = window.log = [], q = window.queue = []; window.Pont = { bloque: () => !!window.coupe, autoriser: () => log.push(['autoriser']), lire: () => localStorage.a || '', ecrire: t => { localStorage.a = t; return true; }, planifier: t => { log.push(['plan', JSON.parse(t)]); }, evenements: () => JSON.stringify(q.splice(0)), enregistrer: (n, m, b) => { log.push(['file', n, m, b.length]); q.push({ type: 'file', ok: true }); setTimeout(() => pont(), 50); }, partager: (n, b) => log.push(['share', n, b.length]), partagerTexte: t => log.push(['text', t]), copier: t => log.push(['copy', t]), couleur: (c, d) => log.push(['color', c, d]) }; };
+  const fake = () => { const log = window.log = [], q = window.queue = []; window.Pont = { bloque: () => !!window.coupe, autoriser: () => log.push(['autoriser']), lire: () => localStorage.a || '', ecrire: t => { localStorage.a = t; return true; }, planifier: t => { log.push(['plan', JSON.parse(t)]); }, evenements: () => JSON.stringify(q.splice(0)), enregistrer: (n, m, b) => { log.push(['file', n, m, b.length]); q.push({ type: 'file', ok: true }); setTimeout(() => pont(), 50); }, partager: (n, b) => log.push(['share', n, b.length]), partagerTexte: t => log.push(['text', t]), copier: t => log.push(['copy', t]), couleur: (c, d) => log.push(['color', c, d]), nuit: () => !!window.noir }; };
   const ctx = await phone({ viewport: { width: 412, height: 915 } }), { page, errors } = await open(ctx, fake);
   await page.locator('#q').tap(); await page.keyboard.type('tâche appeler Paul demain 9h rappel 30 min avant'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
   const plan = await page.evaluate(() => log.filter(x => x[0] === 'plan').pop()[1]), r = plan.list[0]; check('rappel transmis à Android', r && r.start - r.at === 18e5 && new Date(r.at).toISOString().startsWith(day(1) + 'T08:30') && r.task, JSON.stringify(plan));
