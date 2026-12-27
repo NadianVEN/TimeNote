@@ -6,6 +6,7 @@ import { nowMs, startOfDay, startOfWeek, DAY, HOUR, MIN, toStr, toDay, fmtTime }
 const tmp = process.argv[2], exe = process.argv[3], dir = path.join(tmp, 'essai-' + Date.now()), shots = path.join(tmp, 'shots'); fs.mkdirSync(shots, { recursive: true });
 let ok = 0, ko = 0; const t = (n, c, x = '') => { c ? ok++ : ko++; if (!c) console.log('ÉCHEC', n, x); };
 let { app, page, errors, data } = await launch(dir, [], exe); await size(app, 1440, 900); await page.waitForTimeout(300);
+const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version.replace(/\.0$/, '');
 const wait = ms => page.waitForTimeout(ms), item = s => data().items.find(i => i.title === s), items = s => data().items.filter(i => i.title === s);
 const quick = async s => { await page.click('#q'); await page.keyboard.type(s); await page.keyboard.press('Enter'); await wait(160); };
 const mon = startOfWeek(nowMs()) + 14 * DAY, D = n => toDay(mon + n * DAY), fr = n => { const [y, m, d] = D(n).split('-'); return `${d}/${m}/${y}`; };
@@ -92,6 +93,7 @@ fs.writeFileSync(path.join(dir, 'faux.ics'), 'bonjour'); await imp(path.join(dir
 await imp(bak); await press('Remplacer').click(); await wait(200); t('restaurer', !item('Match'));
 // Nouveautés
 await page.click('#news'); await wait(300); t('MAJ : liste', (await page.locator('dialog.news li').count()) > 5 && (await page.textContent('dialog.news')).includes('Créneaux en un clic')); await page.screenshot({ path: shots + '/maj.png' });
+t('MAJ : numéro de cette version en haut, puis les précédentes', (await page.textContent('dialog.news .sh .note')) === 'Version ' + version && (await page.locator('dialog.news h3').allTextContents()).join().startsWith(version + ','), await page.textContent('dialog.news .sh'));
 await page.keyboard.press('Escape'); await wait(100); t('MAJ : fermée', !await page.locator('dialog.news').count());
 // Petites tailles
 await page.click('#settings'); await page.click('.themes [data-k="light"]'); await page.click('[aria-label="Fermer"]');

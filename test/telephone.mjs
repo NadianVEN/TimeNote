@@ -2,6 +2,7 @@
 import { chromium } from 'playwright-core'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const out = process.argv[2]; if (!out) throw new Error('dossier temporaire ?'); fs.mkdirSync(out, { recursive: true });
 let ok = 0, ko = 0; const check = (t, v, x = '') => { v ? ok++ : ko++; if (!v) console.log('✘', t, x); };
+const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version.replace(/\.0$/, '');
 const root = path.resolve('dist/iphone'), TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/^\/TimeNote\//, '') || 'index.html'); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f).slice(1)] || 'text/plain' }); r.end(b); }); });
 await new Promise(r => server.listen(0, '127.0.0.1', r)); const URL0 = `http://127.0.0.1:${server.address().port}/TimeNote/`;
@@ -96,7 +97,7 @@ const over = page => page.evaluate(() => { const w = innerWidth; return [documen
     await d.locator('label', { hasText: 'automatiquement' }).tap(); check('réglages : automatique coupé', await page.evaluate(() => log.some(x => x[0] === 'auto' && x[1] === false))); await d.locator('button', { hasText: 'Chercher maintenant' }).tap(); check('réglages : chercher', await appels('chercher') === 1 && /Recherche/.test(await t.innerText()));
     await dit({ recherche: 'rien' }); check('recherche : à jour', /à jour/.test(await t.innerText())); await dit({ recherche: 'erreur' }); check('recherche : sans connexion', /connexion/.test(await t.innerText()));
     await etat({ prete: '1.3.0', seule: true }); await dit({ recherche: 'prete' }); await t.locator('button', { hasText: 'Installer' }).tap(); check('recherche : installer aussitôt', await appels('installer') === 3);
-    await dit({ echec: '1.3.0' }); check('échec annoncé', /n'a pas pu/.test(await t.innerText())); await etat({ prete: '' }); await dit({ faite: '1.3.0' }); await t.locator('button').tap(); check('installée : ouvre les nouveautés', /Mises à jour automatiques/.test(await d.innerText())); await page.evaluate(() => retour());
+    await dit({ echec: '1.3.0' }); check('échec annoncé', /n'a pas pu/.test(await t.innerText())); await etat({ prete: '' }); await dit({ faite: '1.3.0' }); await t.locator('button').tap(); check('installée : ouvre les nouveautés', /Mises à jour automatiques/.test(await d.innerText())); await page.waitForTimeout(350); check('nouveautés : numéro de cette version en haut', (await d.locator('.sh .note').innerText()) === 'Version ' + version && (await d.locator('h3').first().innerText()) === version); check('nouveautés : tient dans la largeur', await d.evaluate(e => [...e.querySelectorAll('*')].every(x => x.getBoundingClientRect().right <= innerWidth))); await page.screenshot({ path: out + '/maj-versions.png' }); await page.evaluate(() => retour());
     { await etat({ prete: '1.5.0', seule: false, permis: false }); await page.screenshot({ path: out + '/maj-bandeau.png' }); await etat({ prete: '', seule: true, permis: true }); }
   }
   // Un créneau posé au doigt ne doit pas ouvrir en plus la fiche d'un nouveau rendez-vous
