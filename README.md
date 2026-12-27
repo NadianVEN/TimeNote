@@ -45,6 +45,8 @@ En image, par mail ou par un lien qui s'ouvre sur un téléphone, sans rien inst
 
 Le même agenda, sur Android : l'ajout en une phrase, les quatre vues, les créneaux, le partage et les thèmes. Les rappels arrivent même quand l'application est fermée, avec deux boutons : « 10 min » et « Fait ».
 
+Sur iPhone, c'est une page à ajouter à l'écran d'accueil. Elle s'ouvre ensuite sans internet, mais ne peut pas sonner quand elle est fermée : les rappels s'affichent à l'ouverture.
+
 <p align="center"><img src="docs/telephone.png" width="840" alt="Trois écrans de téléphone : l'ajout d'un rendez-vous, la semaine, et la liste en thème sombre"></p>
 
 Le téléphone et l'ordinateur ont chacun leur agenda : ils ne se mettent pas à jour tout seuls. Pour passer l'agenda de l'un à l'autre, ouvrez les réglages : « Créer une sauvegarde » sur le premier, puis « Importer un fichier » sur le second. L'agenda importé remplace celui qui s'y trouve.
@@ -66,7 +68,7 @@ Clair, sombre, noir, océan, forêt, violet, rose ou sable. L'agenda peut aussi 
 
 ## Vos rendez-vous restent chez vous
 
-Pas de compte, pas de publicité. Les rendez-vous sont enregistrés sur l'ordinateur, dans le dossier `Données`, à côté du programme (sous Linux, dans `~/.local/share/TimeNote`). Sur Android, ils restent dans l'application, qui n'a pas accès à internet. Rien ne part sans vous : une semaine n'est partagée que si vous l'envoyez.
+Pas de compte, pas de publicité. Les rendez-vous sont enregistrés sur l'ordinateur, dans le dossier `Données`, à côté du programme (sous Linux, dans `~/.local/share/TimeNote`). Sur Android, ils restent dans l'application, qui n'a pas accès à internet. Sur iPhone, ils restent dans le téléphone. Rien ne part sans vous : une semaine n'est partagée que si vous l'envoyez.
 
 Avec le lien, la semaine est écrite dans le lien lui-même, sans être stockée en ligne. Toute personne qui a le lien peut donc la lire.
 
@@ -110,6 +112,16 @@ Si TimeNote affiche « Mise à jour nécessaire », mettez à jour « Android
 
 Désinstaller l'application peut effacer l'agenda du téléphone. Avant, créez une sauvegarde depuis les réglages.
 
+### iPhone
+
+**[Ouvrir TimeNote pour iPhone](https://nadianven.github.io/TimeNote/)** (iOS 17.5 ou plus récent)
+
+1. Ouvrez ce lien dans Safari, sur l'iPhone.
+2. Touchez le bouton Partager, puis « Sur l'écran d'accueil ».
+3. Ouvrez toujours TimeNote depuis cette icône : ce qui est noté dans Safari n'y apparaît pas.
+
+Supprimer l'icône efface l'agenda. Avant, créez une sauvegarde depuis les réglages.
+
 ### Depuis le code
 
 Pour la fabriquer soi-même, avec [Node.js](https://nodejs.org) : `npm install`, puis `npm run build` pour Windows ou `npm run linux` pour Linux. Pour Android, `npm run android` demande aussi Java 17 ou plus récent. Pour le programme d'installation Windows, ajoutez [Inno Setup 6](https://jrsoftware.org/isinfo.php), puis `npm run installeur`.
@@ -145,7 +157,7 @@ L'application Android est essayée sur des téléphones virtuels par GitHub, à 
 | `src/nouveautes.js` | Liste affichée par le bouton « MAJ » |
 | `src/telephone.js` | Ce qui change sur téléphone : enregistrement, rappels, partage |
 | `android/` | Application Android |
-| `iphone/` | Version à ouvrir dans le navigateur d'un iPhone (en préparation) |
+| `iphone/` | Page pour iPhone, en ligne sur la branche `gh-pages` |
 | `page/` | Page qui ouvre les liens de partage |
 | `logo/` | Logo et pistes |
 | `docs/` | Images de cette page |

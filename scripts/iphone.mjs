@@ -8,6 +8,8 @@ let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
 html = swap(html, "form-action 'none'", "form-action 'none'; manifest-src 'self'; worker-src 'self'; connect-src 'self'");
 html = swap(html, '<title>TimeNote</title>', '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icone-180.png">\n<link rel="icon" href="icone-192.png">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="TimeNote">\n<meta name="description" content="Un agenda simple, sans compte, qui marche sans internet.">\n<title>TimeNote</title>');
 fs.writeFileSync(path.join(out, 'index.html'), html);
+// Safari d'avant iOS 17.5 ne connaît pas light-dark() : un message plutôt qu'une page sans couleurs.
+fs.appendFileSync(path.join(out, 'style.css'), `\n@supports not (color: light-dark(#000, #fff)) { body > * { display: none !important; } body::before { content: "Mise à jour nécessaire. TimeNote demande iOS 17.5 ou plus récent : ouvrez Réglages, Général, puis Mise à jour logicielle."; display: block; padding: 48px 24px; font: 18px/1.5 system-ui; color: #111; } html, body { background: #fff; } }\n`);
 const files = fs.readdirSync(out, { recursive: true, withFileTypes: true }).filter(f => f.isFile() && f.name !== 'sw.js').map(f => path.relative(out, path.join(f.parentPath, f.name)).replaceAll('\\', '/')).sort();
 const hash = crypto.createHash('sha256'); for (const f of files) hash.update(f).update(fs.readFileSync(path.join(out, f)));
 const sw = path.join(out, 'sw.js'); let t = swap(fs.readFileSync(sw, 'utf8'), '__VERSION__', 'timenote-' + hash.digest('hex').slice(0, 12));
