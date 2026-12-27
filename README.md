@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/banniere-sombre.png">
-    <img src="docs/banniere-clair.png" alt="TimeNote : écrivez votre rendez-vous, il se range tout seul. Pour Windows et Linux, en français, sans internet et sans compte.">
+    <img src="docs/banniere-clair.png" alt="TimeNote : écrivez votre rendez-vous, il se range tout seul. Pour Windows, Linux et Android, en français, sans internet et sans compte.">
   </picture>
 </h1>
 
@@ -10,6 +10,7 @@
   <a href="#la-semaine-le-mois-dun-coup-dœil">Vues</a> ·
   <a href="#les-horaires-de-travail-en-un-clic">Créneaux et heures</a> ·
   <a href="#envoyer-sa-semaine">Partage</a> ·
+  <a href="#sur-le-téléphone">Téléphone</a> ·
   <a href="#huit-thèmes">Thèmes</a> ·
   <a href="#installer">Installer</a>
 </p>
@@ -40,15 +41,23 @@ En image, par mail ou par un lien qui s'ouvre sur un téléphone, sans rien inst
 
 <p align="center"><img src="docs/partage.png" width="840" alt="La fenêtre de partage, et la même semaine ouverte par un lien sur un téléphone"></p>
 
+## Sur le téléphone
+
+Le même agenda, sur Android : l'ajout en une phrase, les quatre vues, les créneaux, le partage et les thèmes. Les rappels arrivent même quand l'application est fermée, avec deux boutons : « 10 min » et « Fait ».
+
+<p align="center"><img src="docs/telephone.png" width="840" alt="Trois écrans de téléphone : l'ajout d'un rendez-vous, la semaine, et la liste en thème sombre"></p>
+
+Le téléphone et l'ordinateur ont chacun leur agenda : ils ne se mettent pas à jour tout seuls. Pour passer l'agenda de l'un à l'autre, ouvrez les réglages : « Créer une sauvegarde » sur le premier, puis « Importer un fichier » sur le second. L'agenda importé remplace celui qui s'y trouve.
+
 ## Huit thèmes
 
-Clair, sombre, noir, océan, forêt, violet, rose ou sable. L'agenda peut aussi suivre le thème de l'ordinateur.
+Clair, sombre, noir, océan, forêt, violet, rose ou sable. L'agenda peut aussi suivre le thème de l'appareil.
 
 <p align="center"><img src="docs/themes.png" width="840" alt="La même semaine découpée en huit bandes, une par thème"></p>
 
 ## Et aussi
 
-- **Rappels** : ils s'affichent même fenêtre fermée, tant que l'agenda tourne à côté de l'horloge.
+- **Rappels** : sur ordinateur, ils s'affichent même fenêtre fermée, tant que l'agenda tourne à côté de l'horloge.
 - **Répétitions** : on modifie une seule date, les suivantes ou toute la série.
 - **Tâches** : avec une date, ou dans la liste « À faire, sans date ».
 - **Google, Outlook, iPhone** : import et export au format `.ics`.
@@ -57,7 +66,7 @@ Clair, sombre, noir, océan, forêt, violet, rose ou sable. L'agenda peut aussi 
 
 ## Vos rendez-vous restent chez vous
 
-Pas de compte, pas de publicité. Les rendez-vous sont enregistrés sur l'ordinateur, dans le dossier `Données`, à côté du programme (sous Linux, dans `~/.local/share/TimeNote`). Rien ne part sans vous : une semaine n'est partagée que si vous l'envoyez.
+Pas de compte, pas de publicité. Les rendez-vous sont enregistrés sur l'ordinateur, dans le dossier `Données`, à côté du programme (sous Linux, dans `~/.local/share/TimeNote`). Sur Android, ils restent dans l'application, qui n'a pas accès à internet. Rien ne part sans vous : une semaine n'est partagée que si vous l'envoyez.
 
 Avec le lien, la semaine est écrite dans le lien lui-même, sans être stockée en ligne. Toute personne qui a le lien peut donc la lire.
 
@@ -89,9 +98,21 @@ TimeNote apparaît ensuite avec les autres applications. Pour la retirer : `sudo
 
 Autre distribution (Fedora, Arch…) : prenez l'[archive](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-linux.tar.gz) (124 Mo), extrayez-la et lancez `./timenote` dans son dossier, depuis un terminal. Sur Ubuntu, préférez le fichier `.deb` : le système y bloque l'archive.
 
+### Android
+
+**[Télécharger TimeNote 1.1 pour Android](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-android.apk)** (158 Ko, pour Android 8 ou plus récent)
+
+1. Ouvrez ce lien sur le téléphone, puis touchez le fichier téléchargé.
+2. L'application ne vient pas du Play Store : Android demande d'autoriser le navigateur à installer des applications. Acceptez, puis touchez « Installer ».
+3. À la première ouverture, autorisez les notifications, sinon les rappels ne peuvent pas sonner.
+
+Si TimeNote affiche « Mise à jour nécessaire », mettez à jour « Android System WebView » dans le Play Store, puis rouvrez l'application.
+
+Désinstaller l'application peut effacer l'agenda du téléphone. Avant, créez une sauvegarde depuis les réglages.
+
 ### Depuis le code
 
-Pour la fabriquer soi-même, avec [Node.js](https://nodejs.org) : `npm install`, puis `npm run build` pour Windows ou `npm run linux` pour Linux. Pour le programme d'installation Windows, ajoutez [Inno Setup 6](https://jrsoftware.org/isinfo.php), puis `npm run installeur`.
+Pour la fabriquer soi-même, avec [Node.js](https://nodejs.org) : `npm install`, puis `npm run build` pour Windows ou `npm run linux` pour Linux. Pour Android, `npm run android` demande aussi Java 17 ou plus récent. Pour le programme d'installation Windows, ajoutez [Inno Setup 6](https://jrsoftware.org/isinfo.php), puis `npm run installeur`.
 
 <details>
 <summary><b>Pour les développeurs</b> : tests et organisation</summary>
@@ -102,7 +123,7 @@ Pour la fabriquer soi-même, avec [Node.js](https://nodejs.org) : `npm install`
 npm test
 ```
 
-Les essais suivants ouvrent la vraie application sur des données inventées. `partage.mjs` demande de lancer `npm run page` avant.
+Les essais suivants ouvrent la vraie application sur des données inventées. `partage.mjs` demande de lancer `npm run page` avant, et `telephone.mjs` de lancer `npm run iphone`.
 
 ```
 node test/interface.mjs <dossier temporaire>
@@ -110,7 +131,10 @@ node test/creneaux.mjs <dossier temporaire>
 node test/rappels.mjs <dossier temporaire>
 node test/couleurs.mjs <dossier temporaire>
 node test/partage.mjs <dossier temporaire>
+node test/telephone.mjs <dossier temporaire>
 ```
+
+L'application Android est essayée sur des téléphones virtuels par GitHub, à chaque changement (`.github/workflows/android.yml`, `test/android.mjs`).
 
 ### Organisation
 
@@ -119,10 +143,13 @@ node test/partage.mjs <dossier temporaire>
 | `main.js`, `preload.cjs` | Fenêtre, rappels, enregistrement des données |
 | `src/` | Interface ; `src/lib/` contient les dates, les répétitions, l'import et le partage |
 | `src/nouveautes.js` | Liste affichée par le bouton « MAJ » |
+| `src/telephone.js` | Ce qui change sur téléphone : enregistrement, rappels, partage |
+| `android/` | Application Android |
+| `iphone/` | Version à ouvrir dans le navigateur d'un iPhone (en préparation) |
 | `page/` | Page qui ouvre les liens de partage |
 | `logo/` | Logo et pistes |
 | `docs/` | Images de cette page |
-| `scripts/` | Fabrication de l'application, de l'icône et de la page de partage |
+| `scripts/` | Fabrication des applications, de l'icône et de la page de partage |
 | `test/` | Tests |
 
 </details>
