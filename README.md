@@ -63,16 +63,17 @@ Avec le lien, la semaine est écrite dans le lien lui-même, sans être stockée
 
 ## Installer
 
-**[Télécharger TimeNote 1.1](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-windows.zip)** (146 Mo, pour Windows 10 ou 11 en 64 bits)
+**[Télécharger TimeNote 1.1](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-installation.exe)** (108 Mo, pour Windows 10 ou 11 en 64 bits)
 
-1. Clic droit sur le fichier téléchargé, puis « Extraire tout ».
-2. Ouvrez `TimeNote`, puis `Application`, et double-cliquez sur `TimeNote.exe`.
+Double-cliquez sur le fichier téléchargé et suivez les étapes. Il ne faut pas de compte administrateur, et vos rendez-vous restent en place si vous réinstallez ou désinstallez.
+
+Sans installation : prenez le [fichier zip](https://github.com/NadianVEN/TimeNote/releases/download/v1.1.0/TimeNote-1.1.0-windows.zip) (146 Mo), clic droit puis « Extraire tout », et ouvrez `TimeNote`, `Application`, `TimeNote.exe`.
 
 L'application n'est pas signée : Windows peut afficher « Windows a protégé votre ordinateur ». Pour l'ouvrir quand même, cliquez sur « Informations complémentaires », puis « Exécuter quand même ».
 
-Vous aviez « Mon agenda 1.0 » ? C'est la même application, sous son nouveau nom. Quittez l'ancienne (clic droit sur l'icône près de l'horloge), puis copiez son dossier `Données` dans le dossier `TimeNote`, à côté d'`Application`, avant d'ouvrir la nouvelle.
+Vous aviez « Mon agenda 1.0 » ? C'est la même application, sous son nouveau nom. Quittez l'ancienne (clic droit sur l'icône près de l'horloge), puis copiez son dossier `Données` dans le dossier `TimeNote` (par défaut, dans votre dossier utilisateur), à côté d'`Application`, avant d'ouvrir la nouvelle.
 
-Pour la fabriquer soi-même, avec [Node.js](https://nodejs.org) : `npm install`, puis `npm run build`.
+Pour la fabriquer soi-même, avec [Node.js](https://nodejs.org) : `npm install`, puis `npm run build`. Pour le programme d'installation, ajoutez [Inno Setup 6](https://jrsoftware.org/isinfo.php), puis `npm run installeur`.
 
 <details>
 <summary><b>Pour les développeurs</b> : tests et organisation</summary>
