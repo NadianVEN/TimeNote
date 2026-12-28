@@ -5,7 +5,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'src'), out, { recursive: true, filter: f => !/reminder\.(js|html)$/.test(f) }); fs.cpSync(path.join(root, 'iphone'), out, { recursive: true });
 const swap = (t, a, b) => { if (t.split(a).length !== 2) throw new Error('à revoir : ' + a); return t.replace(a, () => b); };
 let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
-html = swap(html, "form-action 'none'", "form-action 'none'; manifest-src 'self'; worker-src 'self'; connect-src 'self'");
+html = swap(html, "form-action 'none'", "form-action 'none'; manifest-src 'self'; worker-src 'self'");
 html = swap(html, '<title>TimeNote</title>', '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icone-180.png">\n<link rel="icon" href="icone-192.png">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="TimeNote">\n<meta name="description" content="Un agenda simple, sans compte, qui marche sans internet.">\n<title>TimeNote</title>');
 fs.writeFileSync(path.join(out, 'index.html'), html);
 // Safari d'avant iOS 17.5 ne connaît pas light-dark() : un message plutôt qu'une page sans couleurs.

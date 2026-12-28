@@ -81,13 +81,28 @@ await p.locator('#share').click(); await sleep(1500); await p.locator('dialog bu
 await p.locator('#settings').click(); await p.locator('dialog button', { hasText: 'Créer une sauvegarde' }).click(); await sleep(3000); shot('9-sauvegarde'); check('enregistrer le fichier', await press(/^(save|enregistrer)$/i)); await sleep(3000);
 const file = sh('ls /sdcard/Download /sdcard/Documents 2>/dev/null | grep Sauvegarde || true'), found = file && sh(`cat "/sdcard/Download/${file}" 2>/dev/null || cat "/sdcard/Documents/${file}"`); check('sauvegarde complète', found && JSON.parse(found).items.length === 2, file);
 
+// Arrière-plan : décor de saison, puis une image choisie dans le téléphone (assez lourde pour passer en plusieurs morceaux)
+const back = () => p.evaluate(() => { document.querySelector('dialog[open]')?.close(); }), fond = () => p.evaluate(() => (document.documentElement.dataset.fond || 'aucun') + ' ' + [...document.querySelectorAll('#fond > *')].map(e => e.tagName).join());
+const pixels = () => p.evaluate(() => { const c = document.querySelector('#fond canvas:last-child'), x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < x.length; i += 40) s = (s * 31 + x[i] + x[i + 3]) | 0; return s; });
+await back(); await p.locator('#settings').click(); await p.locator('.themes [data-k=noel]').click(); check('décor de Noël', await until(async () => await fond() === 'neige CANVAS,CANVAS', 8), await fond());
+const still = await pixels(); await sleep(600); check('la neige tombe', still !== await pixels()); await back(); await sleep(500); shot('10-noel');
+await p.locator('#settings').click(); await p.locator('.fonds [data-k=image]').click(); await sleep(4000); shot('10-choix-image'); check("choix de l'image dans le téléphone", /documentsui|picker/i.test(front()), front());
+sh('input keyevent BACK'); if (!await until(() => front().includes(PKG), 5)) sh('input keyevent BACK'); await sleep(1500); check('choix annulé : rien ne change', front().includes(PKG) && await fond() === 'neige CANVAS,CANVAS', front() + ' ' + await fond());
+const weight = await p.evaluate(async () => { // le fichier est remis à la page comme le fait Android après le choix
+  const c = document.createElement('canvas'); c.width = 900; c.height = 1000; const x = c.getContext('2d'), d = x.createImageData(900, 1000); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = 40 + Math.random() * 60; d.data[i + 1] = 90 + i / 40000 + Math.random() * 40; d.data[i + 2] = 160 + Math.random() * 40; d.data[i + 3] = 255; } x.putImageData(d, 0, 0);
+  const b = await new Promise(r => c.toBlob(r, 'image/png')), click = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { HTMLInputElement.prototype.click = click; const t = new DataTransfer(); t.items.add(new File([b], 'image.png', { type: 'image/png' })); this.files = t.files; this.onchange(); };
+  window.empreinte = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await b.arrayBuffer()))].map(n => n.toString(16).padStart(2, '0')).join(''); return b.size; });
+await p.locator('.fonds [data-k=image]').click(); const seen = await until(async () => await fond() === 'image IMG', 20); check(`image en arrière-plan (${weight} octets)`, seen && weight > 1e6, await fond());
+check('image entière dans le téléphone', app('sha256sum files/fond').startsWith(await p.evaluate(() => window.empreinte)), app('ls -l files')); check("l'image n'est pas dans l'agenda", agenda().length < 20000, agenda().length);
+await p.locator('.themes [data-k=light]').click(); await back(); await sleep(800); shot('10-image');
+
 // Tout reste après un arrêt forcé, et les rappels survivent à un redémarrage du téléphone
-await add('réunion demain 11h rappel 10 min avant'); sh('am force-stop ' + PKG); open(); await sleep(3000); p = await page(); await p.waitForSelector('#q'); check('tout est là après un arrêt forcé', (await saved()).length === 3);
+await add('réunion demain 11h rappel 10 min avant'); sh('am force-stop ' + PKG); open(); await sleep(3000); p = await page(); await p.waitForSelector('#q'); check('tout est là après un arrêt forcé', (await saved()).length === 3); check('image retrouvée après un arrêt forcé', await until(async () => await fond() === 'image IMG', 10), await fond());
 
 if (next) {
   const kept = JSON.stringify(await saved());
   await update(async () => { open(); await sleep(2000); p = await page(); shot('10-maj-bandeau'); check('bandeau « Installer »', await until(() => p.locator('#notice button', { hasText: 'Installer' }).click({ timeout: 1000 }).then(() => true), 10)); });
-  open(); await sleep(3000); p = await page(); await p.waitForSelector('#q'); check('agenda intact après la mise à jour', JSON.stringify(await saved()) === kept, JSON.stringify(await saved())); check('plus rien à installer', !JSON.parse(await p.evaluate(() => Pont.maj())).prete); shot('12-maj-faite');
+  open(); await sleep(3000); p = await page(); await p.waitForSelector('#q'); check('agenda intact après la mise à jour', JSON.stringify(await saved()) === kept, JSON.stringify(await saved())); check('image gardée après la mise à jour', await until(async () => await fond() === 'image IMG', 10), await fond()); check('plus rien à installer', !JSON.parse(await p.evaluate(() => Pont.maj())).prete); shot('12-maj-faite');
 }
 noCrash('aucun plantage avant le redémarrage'); await closed(); await device.close(); adb('reboot'); await sleep(8000); adb('wait-for-device'); await until(() => sh('getprop sys.boot_completed') === '1', 180); await sleep(20000); await ready(); sh('input keyevent 82'); await sleep(3000);
 await clock('2027-03-13T10:50:10'); check('rappel après un redémarrage', await until(() => /réunion/i.test(notes()), 60), sh(`dumpsys alarm | grep -A4 ${PKG} | head -20 || true`));

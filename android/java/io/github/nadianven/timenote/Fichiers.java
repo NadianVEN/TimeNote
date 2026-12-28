@@ -24,6 +24,15 @@ final class Fichiers {
     if (l == null) return new File[0];
     Arrays.sort(l); return l;
   }
+  /** L'image d'arrière-plan : reçue par morceaux à côté, elle ne remplace l'ancienne qu'une fois complète. */
+  static File fond(Context c) { return new File(c.getFilesDir(), "fond"); }
+  static boolean fond(Context c, byte[] b, boolean debut, boolean fin) {
+    File f = new File(c.getFilesDir(), "fond.tmp");
+    if (!debut && f.length() + b.length > 50L * 1024 * 1024) { f.delete(); return false; }
+    try (FileOutputStream o = new FileOutputStream(f, !debut)) { o.write(b); if (fin) o.getFD().sync(); }
+    catch (IOException e) { Log.e("TimeNote", "arrière-plan", e); f.delete(); return false; }
+    return !fin || f.renameTo(fond(c));
+  }
   private static String texte(AtomicFile f) throws IOException { return new String(f.readFully(), StandardCharsets.UTF_8); }
 
   /** Vrai si le texte est un objet JSON complet : un fichier coupé en route ne passe pas. */

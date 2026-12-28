@@ -36,6 +36,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Collections;
@@ -76,7 +77,7 @@ public final class Ecran extends Activity {
   private void ouvrirAgenda() {
     WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
     web = new WebView(this); web.setBackgroundColor(Color.TRANSPARENT); web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-    WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setBlockNetworkLoads(true); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+    WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setBlockNetworkLoads(true); s.setMediaPlaybackRequiresUserGesture(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     web.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return fichier(r.getUrl()); }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOTE.equals(r.getUrl().getHost()); }
@@ -86,7 +87,9 @@ public final class Ecran extends Activity {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> suite, FileChooserParams p) {
         if (importation != null) importation.onReceiveValue(null);
         importation = suite;
-        if (!lancer(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), IMPORTER)) { importation = null; return false; }
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"); String[] genres = p.getAcceptTypes();
+        if (genres != null && genres.length > 0 && !genres[0].isEmpty()) i.putExtra(Intent.EXTRA_MIME_TYPES, String.join(",", genres).split(",")); // images et vidéos pour l'arrière-plan
+        if (!lancer(i, IMPORTER)) { importation = null; return false; }
         return true;
       }
     });
@@ -109,6 +112,8 @@ public final class Ecran extends Activity {
   private WebResourceResponse fichier(Uri u) {
     String p = u.getPath();
     try {
+      if ("https".equals(u.getScheme()) && HOTE.equals(u.getHost()) && "/fond".equals(p) && Fichiers.fond(this).exists())
+        return new WebResourceResponse("application/octet-stream", null, 200, "OK", Collections.singletonMap("Cache-Control", "no-store"), new FileInputStream(Fichiers.fond(this)));
       if ("https".equals(u.getScheme()) && HOTE.equals(u.getHost()) && p != null && p.matches("(/[A-Za-z0-9_-]+)*/[A-Za-z0-9_.-]+") && !p.contains(".."))
         return new WebResourceResponse(type(p), "utf-8", 200, "OK", Collections.singletonMap("X-Content-Type-Options", "nosniff"), getAssets().open("www" + p));
     } catch (IOException e) { Log.w("TimeNote", "absent : " + p); }
@@ -166,6 +171,8 @@ public final class Ecran extends Activity {
 
     @JavascriptInterface public String lire() { return Fichiers.lire(c); }
     @JavascriptInterface public boolean ecrire(String texte, String jour) { return Fichiers.ecrire(c, texte, jour); }
+    @JavascriptInterface public boolean aFond() { return Fichiers.fond(c).exists(); }
+    @JavascriptInterface public boolean fond(String b64, boolean debut, boolean fin) { return Fichiers.fond(c, Base64.decode(b64, Base64.DEFAULT), debut, fin); }
     @JavascriptInterface public String evenements() { return Rappels.evenements(c); }
     @JavascriptInterface public void planifier(String json) throws JSONException {
       if (!Rappels.planifier(c, json) || permis() || getPreferences(MODE_PRIVATE).getBoolean("demande", false)) return;

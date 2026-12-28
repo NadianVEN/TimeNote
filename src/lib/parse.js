@@ -13,7 +13,8 @@ const NUMS = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sep
 const NUM = `(\\d{1,3}|${Object.keys(NUMS).join('|')})`;
 const num = s => NUMS[s] ?? +s;
 const DOM = '(\\d{1,2}|1er)', dom = s => parseInt(s, 10);
-const T = '(?:(\\d{1,2})\\s?(?:h(?:eures?)?|:)\\s?(\\d{2})?(?!\\d)|(midi|minuit))';
+const MN = `(?:(?:\\s(?!\\d{2}(?:/\\d|\\s+(?:${MO.join('|')})\\b)))?(\\d{2}))?`; // minutes, sauf si c'est le début d'une date : « 15h 29/12 »
+const T = `(?:(\\d{1,2})\\s?(?:h(?:eures?)?|:)${MN}(?!\\d)|(midi|minuit))`;
 const PART = { matin: 9, midi: 12, 'apres-midi': 14, 'apres midi': 14, soir: 20 };
 const PARTS = '(matin|midi|apres[- ]midi|soir)';
 const re = s => new RegExp(s);
@@ -105,7 +106,7 @@ export function parse(text, { now, calendars = [], reminder = 10, duration = 60 
   || take(`\\b(?:du|de)\\s+${JOUR}\\s+(?:au|a)\\s+${JOUR}\\b`, m => { day = nextWd(J.indexOf(m[1])); endDay = day + ((J.indexOf(m[2]) - J.indexOf(m[1]) + 7) % 7) * DAY; });
 
   // Durée annoncée
-  take(`\\b(?:pendant|durant|pdt|duree(?:\\s+de)?|pour)\\s+(?:(une\\s+demi[- ]heure)|${NUM}\\s*(minutes?|min|mn|heures?|h|jours?|j)\\s?(\\d{2})?)\\b`, m => {
+  take(`\\b(?:pendant|durant|pdt|duree(?:\\s+de)?|pour)\\s+(?:(une\\s+demi[- ]heure)|${NUM}\\s*(minutes?|min|mn|heures?|h|jours?|j)${MN})\\b`, m => {
     if (m[1]) dur = 30;
     else if (m[3][0] === 'j') endDay = -num(m[2]);
     else dur = m[3][0] === 'h' ? num(m[2]) * 60 + +(m[4] || 0) : num(m[2]);
@@ -127,7 +128,7 @@ export function parse(text, { now, calendars = [], reminder = 10, duration = 60 
   if (dur == null && t1 == null) {
     take('\\b(\\d{1,3})\\s*(?:minutes?|min|mn)\\b', m => { dur = +m[1]; })
     || take(`\\b${NUM}\\s*heures?(?:\\s+(\\d{2}))?\\b`, m => { dur = num(m[1]) * 60 + +(m[2] || 0); })
-    || (t0 != null && take('\\b(\\d{1,2})\\s?h\\s?(\\d{2})?\\b', m => { dur = +m[1] * 60 + +(m[2] || 0); }));
+    || (t0 != null && take(`\\b(\\d{1,2})\\s?h${MN}\\b`, m => { dur = +m[1] * 60 + +(m[2] || 0); }));
   }
 
   // Dates simples

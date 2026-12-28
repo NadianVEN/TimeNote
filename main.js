@@ -23,7 +23,7 @@ if (!app.requestSingleInstanceLock() || process.argv.includes('--quit')) app.exi
 const wait = new Int32Array(new SharedArrayBuffer(4));
 function write(file, text) { // écrit à côté puis remplace : une coupure de courant ne peut pas abîmer l'agenda
   const tmp = file + '.tmp', fd = fs.openSync(tmp, 'w');
-  try { fs.writeSync(fd, text); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+  try { fs.writeFileSync(fd, text); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
   for (let i = 0; ; i++) { try { fs.renameSync(tmp, file); return; } catch (e) { if (i > 8) throw e; Atomics.wait(wait, 0, 0, 40); } }
 }
 const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
@@ -62,6 +62,7 @@ function createWindow(show) {
     if (!quitting) { e.preventDefault(); win.hide(); }
   });
   win.on('closed', () => { win = null; winReady = false; });
+  for (const [name, on] of [['show', true], ['restore', true], ['hide', false], ['minimize', false]]) win.on(name, () => win.webContents.send('visible', on)); // cachée, elle n'anime plus son arrière-plan
   if (show) afterReady.push(() => win.show());
 }
 function open(channel, arg) {
@@ -153,6 +154,19 @@ handle('importFile', async () => {
   if (r.canceled) return null;
   if (fs.statSync(r.filePaths[0]).size > 50e6) return { error: 'Ce fichier est trop gros (plus de 50 Mo).' };
   return { name: path.basename(r.filePaths[0]), text: fs.readFileSync(r.filePaths[0], 'utf8') };
+});
+// L'image d'arrière-plan : une copie dans le dossier des données, à part de l'agenda.
+const FONDS = ['jpg', 'png', 'webp', 'gif', 'avif', 'mp4', 'webm'], fondFiles = () => FONDS.map(k => path.join(DATA, 'fond.' + k)).filter(f => fs.existsSync(f));
+handle('fond', () => { const f = fondFiles()[0]; return f ? fs.readFileSync(f) : null; });
+handle('pickFond', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Choisir une image', properties: ['openFile'], filters: [{ name: 'Images et vidéos', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'mp4', 'webm'] }] });
+  if (r.canceled) return null;
+  if (fs.statSync(r.filePaths[0]).size > 50e6) return { error: 'Ce fichier est trop gros (plus de 50 Mo).' };
+  return { data: fs.readFileSync(r.filePaths[0]) };
+});
+handle('keepFond', (kind, bytes) => {
+  if (!FONDS.includes(kind) || !(bytes instanceof Uint8Array) || bytes.length > 50e6) throw new Error('image refusée');
+  const file = path.join(DATA, 'fond.' + kind); write(file, bytes); for (const f of fondFiles()) if (f !== file) fs.unlinkSync(f);
 });
 handle('reminderSize', h => {
   if (!rwin || !Number.isFinite(h) || h < 20 || !rem.pending.length) return;

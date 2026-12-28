@@ -1,13 +1,14 @@
 import { S, h, icon, api, toast, commit, undo, redo, setSetting, visible, save } from './state.js';
 import { DAY, HOUR, MIN, MOIS, JOURS, nowMs, startOfDay, startOfWeek, startOfMonth, addMonths, ymd, toDay, toMs, fmtTime, fmtDay, fmtDuration, weekNumber, weekday, cap } from './lib/dates.js';
 import { expand, uid, span, describeRule, describeReminder, occurrences } from './lib/recur.js';
-import { COLORS, THEMES, clean } from './lib/model.js';
+import { COLORS, THEMES, FONDS, clean } from './lib/model.js';
 import { parse } from './lib/parse.js';
 import { toIcs, fromIcs } from './lib/ics.js';
 import { renderTime, renderMonth, renderList, renderSearch, weekDays, startDrag, check, overdue, goDay } from './views.js';
 import { openEditor, blank, addItem, ensureReminder, dialog, confirmBox } from './editor.js';
 import { renderShifts, stopStamp } from './shifts.js';
 import { openNews } from './nouveautes.js';
+import { renderFond, thumb, chooseFond } from './fond.js';
 import { openShare } from './partage.js';
 
 const $ = id => document.getElementById(id);
@@ -26,7 +27,7 @@ function heading() {
   return [m1 === m2 ? cap(MOIS[m1]) + ' ' + y1 : `${cap(MOIS[m1])}${y1 !== y2 ? ' ' + y1 : ''} – ${MOIS[m2]} ${y2}`, 'semaine ' + weekNumber(d[0])];
 }
 S.render = () => {
-  document.documentElement.dataset.theme = S.data.settings.theme; if (api.phone) api.theme(S.data.settings.theme);
+  document.documentElement.dataset.theme = S.data.settings.theme; if (api.phone) api.theme(S.data.settings.theme); renderFond();
   renderShifts();
   const [t, s] = heading(); $('title').textContent = t; $('sub').textContent = s; document.title = 'TimeNote';
   for (const b of $('views').children) b.setAttribute('aria-pressed', String(!S.ui.query && b.dataset.v === S.ui.view));
@@ -162,11 +163,22 @@ async function settings() {
     const s = () => S.data.settings, sel = (k, opts) => { const e = h('select', { 'aria-label': k, onchange() { const v = JSON.parse(e.value); setSetting({ [k]: v }); } }, opts.map(([v, t]) => h('option', { value: JSON.stringify(v), selected: s()[k] === v }, t))); return e; };
     const tick = (label, on, fn) => { const i = h('input', { type: 'checkbox', checked: on, onchange: () => fn(i.checked) }); return h('label', { class: 'tick' }, i, label); }, line = (t, ...c) => h('div', { class: 'line' }, h('span', {}, t), h('div', {}, ...c));
     const rate = h('input', { type: 'number', min: 0, max: 9999, step: '0.01', class: 'rate', 'aria-label': 'Tarif horaire', placeholder: 'Aucun', value: s().rate || '', onchange() { const v = Math.round(parseFloat(rate.value) * 100) / 100; setSetting({ rate: v > 0 && v < 10000 ? v : 0 }); rate.value = s().rate || ''; } });
-    const themes = h('div', { class: 'themes', role: 'radiogroup', 'aria-label': 'Thème' }), mark = () => { for (const b of themes.children) b.setAttribute('aria-checked', String(b.dataset.k === s().theme)); };
+    const themes = h('div', { class: 'themes', role: 'radiogroup', 'aria-label': 'Thème' }), mark = () => {
+      for (const b of [...themes.children, ...fonds.children]) b.setAttribute('aria-checked', String(b.dataset.k === s()[b.parentNode === themes ? 'theme' : 'fond']));
+      for (const b of fonds.children) { const c = h('canvas', { width: 240, height: 104 }), k = b.dataset.k; b.firstChild.replaceWith(c); thumb(c, k === 'auto' ? THEMES[s().theme]?.[4] || 'none' : k).then(full => { b.classList.toggle('vide', !full); if (k === 'image') other.hidden = !full; }); }
+    };
+    // Arrière-plan : un décor, ou un fichier de l'appareil. Sans fichier gardé, « Mon image » ouvre le choix.
+    const bad = h('p', { class: 'note', role: 'alert', hidden: true }), pick = async () => { bad.hidden = true; const why = await chooseFond(); if (why) { bad.textContent = why; bad.hidden = false; } mark(); };
+    const other = h('button', { type: 'button', class: 'btn', hidden: true, onclick: pick }, "Changer d'image");
+    const fonds = h('div', { class: 'fonds', role: 'radiogroup', 'aria-label': 'Arrière-plan' }, Object.entries(FONDS).map(([k, name]) => h('button', { type: 'button', role: 'radio', 'data-k': k, onclick() { if (k === 'image' && other.hidden) return pick(); bad.hidden = true; setSetting({ fond: k }); mark(); } }, h('canvas'), name)));
     themes.append(...[['auto', api.phone ? 'Comme le téléphone' : api.linux ? 'Comme le système' : 'Comme Windows', 'light', 'dark'], ...Object.entries(THEMES).map(([k, [name]]) => [k, name, k, k])].map(([k, name, a, b]) => h('button', { type: 'button', role: 'radio', 'data-k': k, onclick() { setSetting({ theme: k }); api.theme(k); mark(); } }, h('div', { class: 'demo' }, h('span', { 'data-theme': a }, h('i', {})), h('span', { 'data-theme': b }, h('i', {}))), name))); mark();
     const kb = (k, t) => h('li', {}, h('kbd', {}, k), t);
     return [h('div', { class: 'sh' }, h('h2', {}, 'Réglages'), h('button', { type: 'button', class: 'ib', 'aria-label': 'Fermer', autofocus: true, onclick: () => close() }, icon('close'))), h('div', { class: 'ed-body' },
       h('h3', {}, 'Thème'), themes,
+      h('h3', {}, 'Arrière-plan'), fonds, bad, h('div', { class: 'btns' }, other),
+      line('Le fond se voit', sel('fondVu', [[1, 'Un peu'], [2, 'Normalement'], [3, 'Beaucoup']])), h('div', { class: 'ticks' }, tick('Animer le fond', s().fondAnime, v => setSetting({ fondAnime: v }))),
+      h('p', { class: 'note' }, `Votre image peut être une photo, un GIF animé ou une vidéo sans le son. Elle reste sur ${api.phone ? 'ce téléphone' : 'cet ordinateur'}.`),
+      h('h3', {}, 'Agenda'),
       line('Rappel par défaut', sel('reminder', [[null, 'Aucun'], [0, "À l'heure pile"], [5, '5 min avant'], [10, '10 min avant'], [15, '15 min avant'], [30, '30 min avant'], [60, '1 h avant'], [1440, '1 jour avant']])),
       line("Durée d'un événement", sel('duration', [[30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1 h 30'], [120, '2 h']])),
       line('Tarif horaire, pour estimer la paie', rate, ' € de l\'heure'),

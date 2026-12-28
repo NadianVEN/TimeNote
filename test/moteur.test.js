@@ -49,6 +49,12 @@ test('rappels : chacun une seule fois, y compris des jours avant', () => {
 
 const NOW = toMs('2026-12-25T10:20'); // vendredi
 const P = s => parse(s, { now: NOW, calendars: cals });
+test('une date écrite après l\'heure n\'est pas prise pour des minutes', () => {
+  const at = (l, start, end) => { for (const s of l) { const d = P('Dentiste ' + s); assert.deepEqual([d.title, d.start, d.end], ['Dentiste', '2026-12-29T' + start, '2026-12-29T' + end], s); } };
+  at(['15h 29/12', '15h 29/12/2026', '15h 29 décembre', '15 h 29 déc.', '15h pendant 1h 29/12', '15h 1h 29/12', '29/12 15h'], '15:00', '16:00');
+  at(['14h à 15h 29/12/2026', '14h-15h 29/12', '14h à 15h 29 décembre', 'de 14h à 15h 29/12'], '14:00', '15:00');
+  at(['29/12 15h30', '29/12 15h 30', '15h30 29/12', '15 h 30 29/12'], '15:30', '16:30');
+});
 const C = (s, exp) => test('phrase : ' + s, () => { const r = P(s); for (const [k, v] of Object.entries(exp)) assert.deepEqual(r[k], v, `${k} → ${JSON.stringify(r)}`); });
 C('Dentiste mardi 15h rappel 30 min', { title: 'Dentiste', start: '2026-12-29T15:00', end: '2026-12-29T16:00', reminders: [30] });
 C('Dentiste mardi 14h30 pendant 45 min #santé rappel 1h avant', { title: 'Dentiste', start: '2026-12-29T14:30', end: '2026-12-29T15:15', cal: 'sante', reminders: [60] });
@@ -120,4 +126,7 @@ test('thèmes : anciens et nouveaux gardés, valeur inconnue remplacée', () => 
   const keep = theme => clean({ ...DEFAULT(), settings: { theme } }).settings.theme;
   for (const k of ['auto', ...Object.keys(THEMES)]) assert.equal(keep(k), k);
   for (const k of ['toString', 'bleu', null, 3]) assert.equal(keep(k), 'auto');
+  const fond = s => { const { fond, fondVu, fondAnime } = clean({ ...DEFAULT(), settings: s }).settings; return [fond, fondVu, fondAnime]; };
+  assert.deepEqual(fond({}), ['auto', 2, true]); assert.deepEqual(fond({ fond: 'image', fondVu: 3, fondAnime: false }), ['image', 3, false]);
+  for (const x of ['toString', '../a', null, 7]) assert.deepEqual(fond({ fond: x, fondVu: 9, fondAnime: 'x' }).slice(0, 2), ['auto', 2]);
 });

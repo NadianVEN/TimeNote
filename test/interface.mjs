@@ -73,7 +73,7 @@ await page.hover('#cals li:has-text("Travail")'); await page.click('[aria-label=
 // Réglages, thème sombre
 await page.click('#settings'); await wait(150); await page.screenshot({ path: shots + '/reglages.png' }); await page.click('.themes [data-k="dark"]'); await wait(250); await page.click('[aria-label="Fermer"]'); await wait(250); await page.screenshot({ path: shots + '/sombre.png' }); t('sombre', data().settings.theme === 'dark' && await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches));
 // Tous les thèmes : enregistrés, appliqués, coche au bon endroit, fond de fenêtre identique au papier
-await page.click('#settings'); await wait(100); t('8 thèmes + Windows', await page.locator('.themes button').count() === 9);
+await page.click('#settings'); await wait(100); t('11 thèmes + Windows', await page.locator('.themes button').count() === 12); await page.click('.fonds [data-k="none"]');
 for (const [k, [name, dark, paper]] of Object.entries(THEMES)) {
   await page.click(`.themes [data-k="${k}"]`); await wait(200);
   const v = await page.evaluate(() => ({ on: [...document.querySelectorAll('.themes [aria-checked=true]')].map(b => b.dataset.k).join(), dark: matchMedia('(prefers-color-scheme: dark)').matches, bg: getComputedStyle(document.getElementById('page')).backgroundColor }));

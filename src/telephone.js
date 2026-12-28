@@ -18,10 +18,16 @@ function pickFile() {
   });
 }
 
+const pickFond = () => new Promise(ok => {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,video/mp4,video/webm,video/quicktime';
+  i.onchange = async () => { const f = i.files[0]; try { ok(!f ? null : f.size > MAX ? { error: 'Ce fichier est trop gros (plus de 50 Mo).' } : { data: await f.arrayBuffer() }); } catch { ok({ error: "Ce fichier n'a pas pu être lu." }); } };
+  i.oncancel = () => ok(null); i.click();
+});
+
 let data = null;
 const common = {
   phone: true, linux: false, load: null,
-  importFile: pickFile, openFolder() {}, autostart: async () => false, canAutostart: async () => false,
+  importFile: pickFile, pickFond, openFolder() {}, autostart: async () => false, canAutostart: async () => false,
   linkPage: async () => 'https://nadianven.github.io/semaine/',
   on(name, fn) { (listeners[name] ||= []).push(fn); }
 };
@@ -58,6 +64,8 @@ function android() {
     async shareText(text) { P.partagerTexte(text); return true; },
     async copyText(t) { P.copier(t); },
     paint(color, dark) { P.couleur(color, dark); },
+    async fond() { const r = P.aFond() && await fetch('fond'); return r && r.ok ? r.arrayBuffer() : null; },
+    async keepFond(kind, bytes) { const step = 768 * 1024; for (let i = 0; i < bytes.length; i += step) if (!P.fond(await base64(new Blob([bytes.subarray(i, i + step)])), i === 0, i + step >= bytes.length)) throw new Error('écriture refusée'); },
     blocked: () => P.bloque(), allow() { P.autoriser(); },
     maj: { etat: () => JSON.parse(P.maj()), auto(on) { P.majAuto(on); }, chercher() { P.majChercher(); }, installer() { P.majInstaller(); } },
     ready() { window.pont = events; plan(); events(); }
@@ -100,6 +108,8 @@ function web() {
     shareImage: async (name, url) => !!await given(new File([png(url)], name, { type: 'image/png' }), name),
     async shareText(text) { if (navigator.share) { try { await navigator.share({ text }); return true; } catch (e) { if (e.name === 'AbortError') return false; } } await navigator.clipboard.writeText(text); return true; },
     copyText: t => navigator.clipboard.writeText(t),
+    fond: () => run('readonly', s => s.get('fond')),
+    keepFond: (kind, bytes) => run('readwrite', s => { s.put(bytes, 'fond'); }),
     paint(color) { document.querySelector('meta[name="theme-color"]').content = color; },
     ready() {
       last = +localStorage.getItem('rappels') || nowMs(); tick(); setInterval(tick, 15000);
