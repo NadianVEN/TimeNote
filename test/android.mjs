@@ -82,7 +82,7 @@ await p.locator('#settings').click(); await p.locator('dialog button', { hasText
 const file = sh('ls /sdcard/Download /sdcard/Documents 2>/dev/null | grep Sauvegarde || true'), found = file && sh(`cat "/sdcard/Download/${file}" 2>/dev/null || cat "/sdcard/Documents/${file}"`); check('sauvegarde complète', found && JSON.parse(found).items.length === 2, file);
 
 // Arrière-plan : décor de saison, puis une image choisie dans le téléphone (assez lourde pour passer en plusieurs morceaux)
-const back = () => p.evaluate(() => { document.querySelector('dialog[open]')?.close(); }), fond = () => p.evaluate(() => (document.documentElement.dataset.fond || 'aucun') + ' ' + [...document.querySelectorAll('#fond > *')].map(e => e.tagName).join());
+const back = () => p.evaluate(() => { document.querySelector('dialog[open]')?.close(); }), fond = () => p.evaluate(() => (document.documentElement.dataset.fond || 'aucun') + ' ' + [...document.querySelectorAll('#fond > *')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.tagName).join());
 const pixels = () => p.evaluate(() => { const c = document.querySelector('#fond canvas:last-child'), x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < x.length; i += 40) s = (s * 31 + x[i] + x[i + 3]) | 0; return s; });
 await back(); await p.locator('#settings').click(); await p.locator('.themes [data-k=noel]').click(); check('décor de Noël', await until(async () => await fond() === 'neige CANVAS,CANVAS', 8), await fond());
 const still = await pixels(); await sleep(600); check('la neige tombe', still !== await pixels()); await back(); await sleep(500); shot('10-noel');
