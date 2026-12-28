@@ -11,7 +11,7 @@
   <a href="#les-horaires-de-travail-en-un-clic">Créneaux et heures</a> ·
   <a href="#envoyer-sa-semaine">Partage</a> ·
   <a href="#sur-le-téléphone">Téléphone</a> ·
-  <a href="#huit-thèmes">Thèmes</a> ·
+  <a href="#onze-thèmes">Thèmes</a> ·
   <a href="#installer">Installer</a>
 </p>
 
@@ -51,11 +51,17 @@ Sur iPhone, c'est une page à ajouter à l'écran d'accueil. Elle s'ouvre ensuit
 
 Le téléphone et l'ordinateur ont chacun leur agenda : ils ne se mettent pas à jour tout seuls. Pour passer l'agenda de l'un à l'autre, ouvrez les réglages : « Créer une sauvegarde » sur le premier, puis « Importer un fichier » sur le second. L'agenda importé remplace celui qui s'y trouve.
 
-## Huit thèmes
+## Onze thèmes
 
 Clair, sombre, noir, océan, forêt, violet, rose ou sable. L'agenda peut aussi suivre le thème de l'appareil.
 
 <p align="center"><img src="docs/themes.png" width="840" alt="La même semaine découpée en huit bandes, une par thème"></p>
+
+Trois thèmes de saison ont leur décor animé : la neige pour Noël, les chauves-souris pour Halloween, les feuilles pour l'automne.
+
+<p align="center"><img src="docs/saisons.png" width="840" alt="Trois écrans de téléphone : les thèmes Noël, Halloween et Automne, avec leur décor derrière la semaine"></p>
+
+Avec n'importe quel thème, vous pouvez mettre votre image derrière l'agenda : une photo, un GIF animé ou une vidéo. Elle reste sur votre appareil, se règle plus ou moins visible, et l'animation se coupe d'un clic.
 
 ## Et aussi
 
@@ -76,11 +82,11 @@ Avec le lien, la semaine est écrite dans le lien lui-même, sans être stockée
 
 ### Windows
 
-**[Télécharger TimeNote 1.2](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.0/TimeNote-1.2.0-installation.exe)** (108 Mo, pour Windows 10 ou 11 en 64 bits)
+**[Télécharger TimeNote 1.2.1](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.1/TimeNote-1.2.1-installation.exe)** (108 Mo, pour Windows 10 ou 11 en 64 bits)
 
 Double-cliquez sur le fichier téléchargé et suivez les étapes. Il ne faut pas de compte administrateur, et vos rendez-vous restent en place si vous réinstallez ou désinstallez.
 
-Sans installation : prenez le [fichier zip](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.0/TimeNote-1.2.0-windows.zip) (146 Mo), clic droit puis « Extraire tout », et ouvrez `TimeNote`, `Application`, `TimeNote.exe`.
+Sans installation : prenez le [fichier zip](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.1/TimeNote-1.2.1-windows.zip) (146 Mo), clic droit puis « Extraire tout », et ouvrez `TimeNote`, `Application`, `TimeNote.exe`.
 
 L'application n'est pas signée : Windows peut afficher « Windows a protégé votre ordinateur ». Pour l'ouvrir quand même, cliquez sur « Informations complémentaires », puis « Exécuter quand même ».
 
@@ -88,21 +94,21 @@ Vous aviez « Mon agenda 1.0 » ? C'est la même application, sous son nouvea
 
 ### Linux
 
-**[Télécharger TimeNote 1.2 pour Ubuntu, Debian ou Mint](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.0/TimeNote-1.2.0-linux.deb)** (124 Mo, 64 bits)
+**[Télécharger TimeNote 1.2.1 pour Ubuntu, Debian ou Mint](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.1/TimeNote-1.2.1-linux.deb)** (124 Mo, 64 bits)
 
 Dans le dossier où se trouve le fichier téléchargé, ouvrez un terminal et tapez :
 
 ```
-sudo apt install ./TimeNote-1.2.0-linux.deb
+sudo apt install ./TimeNote-1.2.1-linux.deb
 ```
 
 TimeNote apparaît ensuite avec les autres applications. Pour la retirer : `sudo apt remove timenote`. Vos rendez-vous restent en place.
 
-Autre distribution (Fedora, Arch…) : prenez l'[archive](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.0/TimeNote-1.2.0-linux.tar.gz) (124 Mo), extrayez-la et lancez `./timenote` dans son dossier, depuis un terminal. Sur Ubuntu, préférez le fichier `.deb` : le système y bloque l'archive.
+Autre distribution (Fedora, Arch…) : prenez l'[archive](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.1/TimeNote-1.2.1-linux.tar.gz) (124 Mo), extrayez-la et lancez `./timenote` dans son dossier, depuis un terminal. Sur Ubuntu, préférez le fichier `.deb` : le système y bloque l'archive.
 
 ### Android
 
-**[Télécharger TimeNote 1.2 pour Android](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.0/TimeNote-1.2.0-android.apk)** (162 Ko, pour Android 8 ou plus récent)
+**[Télécharger TimeNote 1.2.1 pour Android](https://github.com/NadianVEN/TimeNote/releases/download/v1.2.1/TimeNote-1.2.1-android.apk)** (178 Ko, pour Android 8 ou plus récent)
 
 1. Ouvrez ce lien sur le téléphone, puis touchez le fichier téléchargé.
 2. L'application ne vient pas du Play Store : Android demande d'autoriser le navigateur à installer des applications. Acceptez, puis touchez « Installer ».
@@ -112,7 +118,7 @@ Si TimeNote affiche « Mise à jour nécessaire », mettez à jour « Android
 
 TimeNote cherche ensuite les nouvelles versions une fois par jour et les installe par-dessus, en gardant vos rendez-vous. La première fois, Android demande d'autoriser TimeNote à installer des applications. À partir d'Android 12, le reste se fait normalement tout seul ; avant, il faut confirmer chaque mise à jour. Tout cela se désactive dans les réglages.
 
-La version 1.1 ne se met pas à jour seule : installez la 1.2 par-dessus, sans désinstaller l'ancienne.
+La version 1.1 ne se met pas à jour seule : installez la nouvelle par-dessus, sans désinstaller l'ancienne.
 
 Désinstaller l'application peut effacer l'agenda du téléphone. Avant, créez une sauvegarde depuis les réglages.
 
@@ -148,6 +154,7 @@ node test/rappels.mjs <dossier temporaire>
 node test/couleurs.mjs <dossier temporaire>
 node test/partage.mjs <dossier temporaire>
 node test/telephone.mjs <dossier temporaire>
+node test/fond.mjs <dossier temporaire>
 ```
 
 L'application Android est essayée sur des téléphones virtuels par GitHub, à chaque changement (`.github/workflows/android.yml`, `test/android.mjs`).
