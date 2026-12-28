@@ -3,6 +3,12 @@ import { h, icon } from './state.js';
 import { dialog } from './editor.js';
 
 export const NEWS = [
+  ['1.2.1', '28 décembre 2026', [
+    ['Thèmes de saison', 'Noël, Halloween et Automne, à choisir dans les réglages, chacun avec ses couleurs et son décor.'],
+    ['Image en arrière-plan', "Une photo, un GIF animé ou une vidéo derrière l'agenda. Le fichier reste sur votre appareil."],
+    ['Fonds animés', "La neige tombe, les chauves-souris passent, les feuilles volent. L'animation se coupe d'un clic, et le fond se règle plus ou moins visible."],
+    ['Date écrite après l\'heure', '« Dentiste 15h 29/12 » est maintenant bien compris : le 29 décembre à 15 h.']
+  ]],
   ['1.2', '27 décembre 2026', [
     ['Numéros de version', 'Cette fenêtre indique la version installée et range les nouveautés version par version.'],
     ['Mises à jour automatiques sur Android', "TimeNote cherche les nouvelles versions une fois par jour et les installe quand le téléphone est au repos, sans toucher à vos rendez-vous. À partir d'Android 12, tout se fait seul ; avant, un appui suffit."],
